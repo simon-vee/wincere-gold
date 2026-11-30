@@ -1786,7 +1786,7 @@ function fileDB() {
     const L = ckItems(x); if (!L.length) return "";
     const c = x.chk, ok = L.filter((i) => i.v === "ok").length;
     let h = '<div class="ck"><div class="ckh">LISTA DEI CONTROLLI ' + (c.safe ? '<span class="tag safe">SICURO</span>' : '<span class="tag p">' + ok + " ✓ SU " + L.length + "</span>") +
-      '<span class="mut">· SICURO = statistiche ✓, nessun ✗, almeno 4 ✓, al massimo un ≈ e stima combinata almeno 80% · ✓ a favore · ≈ così così · ✗ contro · – manca il dato o non conta' + (c.at ? " · calcolata il " + esc(c.at) : "") + "</span></div>";
+      '<span class="mut">· SICURO = statistiche ✓, nessun ✗, almeno 4 ✓, al massimo un ≈, stima combinata almeno 80% e bookmaker almeno 80% · ✓ a favore · ≈ così così · ✗ contro · – manca il dato o non conta' + (c.at ? " · calcolata il " + esc(c.at) : "") + "</span></div>";
     h += L.map((i) => '<div class="ckr"><span class="cks ' + esc(i.v) + '">' + (CKS[i.v] || "–") + '</span><span class="ckn">' + esc(CKN[i.k] || i.k) + '</span><span class="ckt">' + esc(i.t) + "</span></div>").join("");
     if (hasProb(c.est)) {
       const P = c.parts || {}, nm = { book: "bookmaker", calc: "calcolo", stat: "statistiche", base: "media generale" };
@@ -1797,6 +1797,8 @@ function fileDB() {
         (P.solo === "book" ? '<div class="mut" style="font-size:11px;margin-top:2px"><b>Squadre senza statistiche:</b> la stima è solo quella del bookmaker (niente medie generali, che qui darebbero numeri finti).</div></div>' :
         '<div class="mut" style="font-size:11px;margin-top:2px">Per 1, X, 2 e doppie pesa di più il bookmaker. Per le giocate sui gol pesa di più quante volte la giocata esce in generale, perché le statistiche delle squadre la prevedono poco (prova su 1.430 partite).</div></div>');
     }
+    if (c.bp !== undefined) h += '<div class="ckq"><b>Bookmaker ' + (hasProb(c.bp) ? Math.round(c.bp) + "%" : "senza quote") + "</b> <span class=\"mut\">· per il bollino SICURO serve almeno 80% (dal 30/11: con il bookmaker sotto l'80% i SICURI uscivano 8 volte su 10, sopra 9 su 10)</span>" +
+      (hasProb(c.bp) && c.bp >= 80 ? "" : ' <span class="tag l">NIENTE SICURO</span>') + "</div>";
     if (Number(c.qmin) > 1) {
       const qb = Number(c.qbook) > 1 ? Number(c.qbook) : Number(x.odds) > 1 ? Number(x.odds) : 0, by = Number(c.qbook) > 1 ? c.qby || "bookmaker" : "quota segnata";
       const qe = !qb && Number(c.qest) > 1 ? Number(c.qest) : 0, nd = (CS() && CS().needOf(x)) || Number(c.qmin), qq = qb || qe;
@@ -3119,7 +3121,7 @@ function fileDB() {
       row('<span class="tag l">✗ NON HA SEGNATO</span> <span class="tag p">NON ANCORA</span>', "Per i <b>marcatori</b>: segnato (con il minuto), non ancora, oppure non ha segnato a fine partita. Gli autogol non contano."));
 
     h += sec("safe", "IL BOLLINO SICURO",
-      row('<span class="tag safe">SICURO</span>', "Il pronostico ha superato la lista dei controlli. Serve <b>tutto</b> questo:<br>· statistiche ✓<br>· nessun ✗<br>· almeno 4 ✓<br>· al massimo un ≈<br>· stima combinata almeno 80%.") +
+      row('<span class="tag safe">SICURO</span>', "Il pronostico ha superato la lista dei controlli. Serve <b>tutto</b> questo:<br>· statistiche ✓<br>· nessun ✗<br>· almeno 4 ✓<br>· al massimo un ≈<br>· stima combinata almeno 80%<br>· <b>bookmaker almeno 80%</b> (dal 30/11; per le giocate sui gol si usa la probabilità ricavata dalle sue quote; senza quote niente bollino).") +
       row('<span class="mut">nessun bollino</span>', "Il pronostico può uscire lo stesso, ma qualcosa non convince del tutto: apri la riga per vedere cosa.") +
       row('<span class="mut">Storico</span>', "Nella sezione <b>Storico → PER BOLLINO</b> vedi quanti SICURI sono usciti davvero, a confronto con gli altri."));
 
@@ -3195,6 +3197,7 @@ function fileDB() {
     h += sec("prova", "COSA DICONO I NUMERI · prova su 1.430 partite già giocate (settembre-novembre 2026, 23 campionati)",
       row("<b>1X · X2</b>", "Qui i dati funzionano davvero. 1X con il bookmaker all'80% o più: <b>presa 89 volte su 100</b>. Con bookmaker, calcolo e statistiche d'accordo: <b>90 su 100</b>. X2 con bookmaker, calcolo e statistiche d'accordo: 35 su 39. Attenzione: quando il bookmaker è così sicuro la quota è bassa, guarda sempre la quota che serve.") +
       row("<b>Giocate sui gol</b>", "Escono più o meno sempre con la stessa frequenza, anche quando le statistiche dicono 90%:<br>· Over 0,5 2T circa <b>81%</b><br>· Over 1,5 circa <b>79%</b><br>· Over 0,5 PT circa <b>73%</b><br>· Multigol 1-3 PT circa <b>69%</b><br>· 1 PT o Over 1,5 PT circa <b>58%</b><br>· Over 2,5 e Goal circa <b>55%</b>") +
+      row("<b>Il bollino e il bookmaker</b>", "Prova del 30/11 su 7.160 partite: tra le giocate che avevano il bollino, con il bookmaker all'80% o più sono uscite <b>1X 90%</b>, X2 87%, Over 1,5 83%, Over 0,5 2T 84%; con il bookmaker sotto l'80% solo 1X 80%, X2 79%, Over 1,5 70-78%, Over 0,5 2T 79%. Sui nostri pronostici veri: 49 su 55 (89%) contro 31 su 44 (70%). Per questo ora il bollino vuole anche il bookmaker almeno all'80%. Il guadagno non cambia (quote più basse): cambia che SICURO vuol dire davvero circa 9 volte su 10.") +
       row("<b>In pratica</b>", "Per un pronostico quasi certo cerca il bollino <b>SICURO</b>, meglio se su 1X o X2. Nessun pronostico è certo al 100%: anche al 90% si perde una volta su dieci, e in una multipla i rischi si sommano."));
     return h;
   }
