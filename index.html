@@ -951,6 +951,28 @@ table.gt.bt td.bes .lv { margin-left: 3px; }
 .mcg .mlast .nwg b { font-size: 10px; line-height: 1; min-height: 11px; }
 table.gt.msc td.mk.sc b { font-weight: 700; color: #111827; }
 @media (max-width: 760px) { .mcg { grid-template-columns: minmax(0, 1fr); } .mcg .bsum.mst { gap: 6px 16px; } }
+/* PRONO LIVE (03/12/2026): scheda di Pronostici, squadre da giocare in live (strumenti/pronolive.js) */
+.pldot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--up); margin-right: 5px; }
+.plc { padding: 10px 12px; border-left: 4px solid #d1d5db; }
+.plc.pl-go { border-left-color: var(--up); } .plc.pl-cd { border-left-color: var(--acc); } .plc.pl-W { border-left-color: var(--up); } .plc.pl-L { border-left-color: var(--down); }
+.plh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.plh .cpi { display: inline-flex; align-items: center; gap: 6px; color: #4b5563; font-size: 11px; }
+.plh .plt { font-size: 13px; color: #4b5563; } .plh .plt b { font-weight: 500; } .plh .plt b.on { font-weight: 700; color: #111827; }
+.plh .pls { font-size: 14px; }
+.plb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 340px); gap: 12px; margin-top: 8px; align-items: stretch; }
+.pli { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-start; font-size: 12px; }
+.pli .lab { display: block; margin-bottom: 3px; }
+.pli .mut { display: block; font-size: 11px; } .pli .tag + .mut { display: inline; }
+.pli .cq { width: 84px; }
+.plq { display: inline-flex; gap: 6px; } .plq span { padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); } .plq b { color: #111827; }
+.plq span.on { border-color: var(--up); background: #ecfdf3; color: #166534; }
+.plx { display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: center; padding: 10px; border-radius: 8px; background: #f3f4f6; font-size: 13px; }
+.plx small { font-size: 11px; color: #4b5563; }
+.pl-cd .plx { background: #eef4ff; } .pl-W .plx { background: #ecfdf3; color: #166534; } .pl-L .plx { background: #fef2f2; color: #991b1b; }
+.pl-go .plx { background: #15803d; color: #fff; } .pl-go .plx small { color: #fff; }
+.plgo { font-size: 20px; letter-spacing: .03em; } .plgm { font-weight: 700; font-size: 13px; }
+.plr { padding: 9px 12px; font-size: 12px; }
+@media (max-width: 760px) { .plb { grid-template-columns: minmax(0, 1fr); } .plx { order: -1; } .pli { gap: 10px 18px; } .pli .cq { font-size: 16px; } }
 </style>
 <meta name="robots" content="noindex, nofollow">
 <style>[data-act="new-pick"], [data-act="new-idea"] { display: none !important; }</style>
@@ -1339,7 +1361,7 @@ function fileDB() {
     "COPPA DI FRANCIA": "fra.coupe_de_france", "EREDIVISIE": "ned.1", "PRIMEIRA LIGA": "por.1", "BRASILE SERIE A": "bra.1", "CHAMPIONS LEAGUE": "uefa.champions", "EUROPA LEAGUE": "uefa.europa", "CONFERENCE LEAGUE": "uefa.europa.conf",
     "CHAMPIONS LEAGUE FEMMINILE": "uefa.wchampions", "NATIONS LEAGUE": "uefa.nations", "QUALIFICAZIONI MONDIALI": "fifa.worldq.uefa", "QUALIFICAZIONI EUROPEI": "uefa.euroq", "AMICHEVOLI": "fifa.friendly", "SUPERCOPPA ITALIANA": "ita.super_cup",
     "LEAGUE TWO": "eng.4", "PREMIERSHIP SCOZZESE": "sco.1", "CHAMPIONSHIP SCOZZESE": "sco.2", "PRO LEAGUE BELGA": "bel.1", "SUPER LIG TURCA": "tur.1", "SUPER LEAGUE GRECA": "gre.1",
-    "BUNDESLIGA AUSTRIACA": "aut.1", "SUPERLIGA DANESE": "den.1", "EERSTE DIVISIE": "ned.2" };
+    "BUNDESLIGA AUSTRIACA": "aut.1", "SUPERLIGA DANESE": "den.1", "EERSTE DIVISIE": "ned.2", "COPPA D'OLANDA": "ned.cup" };
   const SP = { "Ø": "O", "ø": "o", "Æ": "AE", "æ": "ae", "ß": "SS", "Ł": "L", "ł": "l", "ı": "i", "Œ": "OE", "œ": "oe", "Đ": "D", "đ": "d" };
   const plain = (s) => String(s || "").replace(/[ØøÆæßŁłıŒœĐđ]/g, (c) => SP[c]).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
   const ROME = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -1502,6 +1524,134 @@ function fileDB() {
   // la pagina sa controllare questa giocata? (prova con una partita finta appena iniziata)
   const ok = (text) => market(text, { state: "in", h: 0, a: 0, hh: 0, ha: 0, ht: false, goals: [] }) !== null;
   window.APP.live = { need, get, market, ok, scorer, tag, scoreTxt, htTxt, clockTag, bar, TXT };
+})();
+</script>
+<script>
+/* PRONO LIVE (03/12/2026, chiesto dall'utente): scheda di Pronostici tra MARCATORI e PARTITE.
+   Squadre con almeno 2,3 gol attesi (fixtures.live, scritto da strumenti/controlli.py). La giocata è OVER 0,5 CASA / TRASFERTA PRIMO TEMPO, da giocare in live:
+   conto alla rovescia fino all'inizio, poi minuto vero da ESPN (window.APP.live); se al 20' la squadra è ancora a 0 → PUOI GIOCARE fino al 30', poi TROPPO TARDI.
+   Non conta se l'avversaria ha segnato (prova: strumenti/prova_primotempo/bt_live.py). Gol fino al 20' compreso = NIENTE.
+   La quota che l'utente vede in live resta nel browser (localStorage "gold.live"); poi la riporta a Claude in chat. */
+(function () {
+  "use strict";
+  const ME = "plive", KEY = "gold.live", FROM = 20, TO = 30;
+  // quota alla pari al 20', 25' e 30' (dalla prova su 17.027 partite); la quota minima ha il 5% di margine in più
+  const PAR = { hi: [1.62, 1.78, 2.15], mid: [1.90, 2.08, 2.48] }, EDGE = 1.05;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nf = (n, d) => Number(n).toFixed(d).replace(".", ",");
+  const q2 = (n) => nf(n, 2);
+  const romeFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  const nowRome = () => Date.parse(romeFmt.format(new Date()).replace(" ", "T") + "Z");
+  const kickOf = (x) => (x.date && x.time ? Date.parse(x.date + "T" + x.time + ":00Z") : NaN);
+
+  // quota minima al minuto m (tra 20', 25' e 30' si va in linea retta sulla probabilità)
+  function need(xg, m) {
+    const P = PAR[xg >= 2.6 ? "hi" : "mid"], t = Math.min(Math.max(m, 20), 30), i = t < 25 ? 0 : 1, w = (t - 20 - 5 * i) / 5;
+    return EDGE / ((1 - w) / P[i] + w / P[i + 1]);
+  }
+  const minute = (clock) => { const m = /(\d+)/.exec(String(clock || "")); return m ? Number(m[1]) : null; };
+
+  // stato di una giocata live. L = window.APP.live.get(...), s = "h"/"a", left = millisecondi all'inizio, r = esito salvato da Claude
+  function status(L, s, left, r, rinv) {
+    if (rinv || (L && L.rinv)) return { k: "off", t: "RINVIATA" };
+    if (!L || L.state === "pre") {
+      if (r && r.st) return saved(r);
+      if (left > 0) return { k: "pre" };
+      return left > -3 * 3600000 ? { k: "wait", t: "IN ATTESA DEL FISCHIO D'INIZIO", n: "aspetto i dati di ESPN" } : { k: "off", t: "ESITO DA CONTROLLARE", n: "chiedilo a Claude" };
+    }
+    const closed = !!L.ht, gl = L.goals.filter((g) => g.side === s && g.min <= 45).sort((a, b) => a.min - b.min || a.plus - b.plus), g = gl[0];
+    const now = closed ? 45 : minute(L.clock), goals = closed ? gl.length : Math.max(gl.length, s === "h" ? L.h : L.a);
+    if (goals > 0) {
+      const gm = g ? g.min : now;
+      if (gm === null) return { k: "off", t: "HA GIÀ SEGNATO" };
+      return gm <= FROM ? { k: "no", t: "NIENTE: HA GIÀ SEGNATO AL " + gm + "°", n: "non si gioca" } : { k: "W", t: "✓ PRESA", n: "gol al " + gm + "°" + (g && g.plus ? "+" + g.plus : "") };
+    }
+    if (closed) {
+      if (L.goals.length < L.h + L.a) return r && r.st ? saved(r) : { k: "off", t: "ESITO DA CONTROLLARE", n: "ESPN non ha i minuti di tutti i gol" };
+      return { k: "L", t: "✗ NON PRESA", n: "non ha segnato nel primo tempo" };
+    }
+    if (now === null) return { k: "wait", t: "IN CORSO", n: "aspetto il minuto da ESPN" };
+    if (now < FROM) return { k: "cd", m: now, t: "MANCANO " + (FROM - now) + (FROM - now === 1 ? " MINUTO" : " MINUTI") + " AL 20°", n: "ancora a 0: se resta così, al 20° puoi giocare" };
+    if (now <= TO) return { k: "go", m: now, t: "PUOI GIOCARE" };
+    return { k: "late", m: now, t: "TROPPO TARDI", n: "dopo il 30° non si gioca più · ancora a 0" };
+  }
+  function saved(r) {
+    const g = r.g ? r.g + "°" : "";
+    return r.st === "W" ? { k: "W", t: "✓ PRESA", n: g ? "gol al " + g : "" } : r.st === "L" ? { k: "L", t: "✗ NON PRESA", n: "non ha segnato nel primo tempo" } : { k: "no", t: "NIENTE: HA GIÀ SEGNATO" + (g ? " AL " + g : ""), n: "non si gioca" };
+  }
+  const hms = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), p = (n) => String(n).padStart(2, "0"), h = Math.floor(s / 3600); return (h ? h + ":" : "") + p(Math.floor(s / 60) % 60) + ":" + p(s % 60); };
+
+  // ---------- quota vista in live, solo nel browser ----------
+  let MEM = null;
+  const st = () => { if (!MEM) { try { MEM = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { MEM = {}; } } return MEM; };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st())); } catch (e) { /* navigazione privata: resta finché la pagina è aperta */ } };
+  const numOf = (v) => { const n = Number(String(v || "").replace(",", ".")); return n > 1 ? n : 0; };
+
+  // ---------- righe ----------
+  // cards: partite del giorno come in Pronostici ({ date, time, comp, match, fx }); liveOf(card) → risultato live
+  function rows(cards, teamsOf, liveOf) {
+    const out = [];
+    for (const c of cards) {
+      const lv = c.fx && c.fx.live; if (!lv || !Array.isArray(lv.t)) continue;
+      const [home, away] = teamsOf(c), L = liveOf(c), kick = kickOf(c);
+      for (const t of lv.t) {
+        const o = { id: (c.fx.id || c.k) + "|" + t.s, c, home, away, L, s: t.s, xg: Number(t.xg), team: t.s === "h" ? home : away, kick, r: t.r || null };
+        o.st = status(L, t.s, kick - nowRome(), t.r, c.fx.rinv);
+        out.push(o);
+      }
+    }
+    return out;
+  }
+  const count = (R) => ({ n: R.length, go: R.some((o) => o.st.k === "go") });
+  const game = (s) => "OVER 0,5 " + (s === "h" ? "CASA" : "TRASFERTA") + " PRIMO TEMPO";
+
+  function card(o, night) {
+    const U = window.APP.ui, LV = window.APP.live, c = o.c, S = o.st, live = o.L && o.L.state !== "pre", u = st()[o.id] || {}, uq = numOf(u.v), can = S.k === "go";
+    const cur = can ? need(o.xg, S.m) : 0, band = !can ? -1 : S.m < 25 ? 0 : S.m < 30 ? 1 : 2, ref = need(o.xg, u.m || 20);
+    let box;
+    if (S.k === "pre") box = '<b>INIZIA TRA <span class="num" data-plcd="' + o.kick + '">' + hms(o.kick - nowRome()) + '</span></b><small>il conto alla rovescia per il 20° parte con la partita</small>';
+    else if (can) box = '<b class="plgo">PUOI GIOCARE</b><span class="plgm">' + game(o.s) + " (" + esc(o.team) + ')</span><small>solo se la quota è almeno <b class="num">' + q2(cur) + "</b> · controlla sul bookmaker che non abbia appena segnato</small>";
+    else box = "<b>" + esc(S.t) + "</b>" + (S.n ? "<small>" + S.n + "</small>" : "");
+    let verd = "";
+    if (uq) verd = '<span class="tag ' + (uq >= ref - 0.004 ? "w" : "l") + '">' + (uq >= ref - 0.004 ? "QUOTA BUONA" : "QUOTA TROPPO BASSA") + '</span> <span class="mut">' + (u.m ? "vista al " + u.m + "° · " : "") + "serviva " + q2(ref) + "</span>";
+    return '<div class="panel plc pl-' + S.k + '"><div class="plh"><span class="num"><b>' + esc(c.time || "—") + "</b>" + (night ? ' <span class="mut">notte</span>' : "") + '</span><span class="cpi">' + U.flag(c.comp) + esc(U.tc(c.comp)) + "</span>" +
+      '<span class="plt"><b' + (o.s === "h" ? ' class="on"' : "") + ">" + esc(o.home) + "</b> – <b" + (o.s === "a" ? ' class="on"' : "") + ">" + esc(o.away) + "</b></span>" +
+      (live ? '<span class="pls num"><b>' + esc(LV.scoreTxt(o.L)) + "</b> " + LV.clockTag(o.L) + "</span>" : "") + "</div>" +
+      '<div class="plb"><div class="pli"><div><span class="lab">LA GIOCATA</span><b>' + game(o.s) + '</b><span class="mut">segna ' + esc(o.team) + "</span></div>" +
+      '<div><span class="lab">GOL ATTESI</span><b class="num">' + nf(o.xg, 1) + "</b></div>" +
+      '<div><span class="lab">QUOTA MINIMA IN LIVE</span><span class="plq num">' + [20, 25, 30].map((m, i) => "<span" + (band === i ? ' class="on"' : "") + ">" + m + "° <b>" + q2(need(o.xg, m)) + "</b></span>").join("") + "</span></div>" +
+      '<div><label><span class="lab">QUOTA CHE VEDI IN LIVE</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-plq="' + esc(o.id) + '" data-plm="' + (can ? S.m : "") + '" value="' + esc(u.v || "") + '" placeholder="es. 1,80"></label> ' + verd + "</div></div>" +
+      '<div class="plx">' + box + "</div></div></div>";
+  }
+  function html(R, day, ready, filt) {
+    if (!R.length) return '<div class="panel"><div class="empty">' + (!ready ? "CARICAMENTO…" : filt ? "Nessuna partita da guardare in live con questi filtri." : "Nessuna partita da guardare in live per questo giorno: nessuna squadra ha almeno 2,3 gol attesi.") + "</div></div>" + (ready ? note() : "");
+    const ord = { go: 0, cd: 1, wait: 2, late: 3, pre: 4 }, L = R.slice().sort((a, b) => (ord[a.st.k] === undefined ? 9 : ord[a.st.k]) - (ord[b.st.k] === undefined ? 9 : ord[b.st.k]) || a.kick - b.kick);
+    const LV = window.APP.live;
+    const seen = R.filter((o) => numOf((st()[o.id] || {}).v)).map((o) => { const u = st()[o.id]; return esc(o.team) + " " + q2(numOf(u.v)) + (u.m ? " al " + u.m + "°" : ""); });
+    return (LV ? LV.bar() : "") + L.map((o) => card(o, o.c.date !== day)).join("") + (seen.length ? '<div class="panel plr"><b>DA SCRIVERE A CLAUDE:</b> quote live ' + seen.join(" · ") + "</div>" : "") + note();
+  }
+  const note = () => '<div class="note"><b>PROVA SENZA SOLDI fino al 17/12.</b> Qui ci sono le squadre da almeno 2,3 gol attesi (dalle quote del bookmaker). Se al 20° la squadra è ancora a 0, anche se l\'avversaria ha segnato, compare PUOI GIOCARE; resta fino al 30°. ' +
+    "Vale solo se il bookmaker paga almeno la quota minima. Il minuto arriva da ESPN ogni 30 secondi e può essere in ritardo di circa un minuto: controlla sempre sul bookmaker. La scritta compare solo con la pagina aperta.</div>";
+
+  // ---------- la pagina si ridisegna ogni 30 secondi: la casella che stai scrivendo resta aperta ----------
+  function focus() { const a = document.activeElement; return a && a.dataset && a.dataset.plq ? { k: a.dataset.plq, p: a.selectionStart } : null; }
+  function refocus(f) { if (!f) return; const el = Array.from(document.querySelectorAll("[data-plq]")).find((x) => x.dataset.plq === f.k); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(f.p, f.p); } catch (e) { /* niente */ } } }
+  const redraw = () => { const A = window.APP, a = A.apps[A.active]; if (A.active === "idee" && a && !document.querySelector("#overlay:not([hidden])")) a.render(); };
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!t || !t.dataset || !t.dataset.plq) return;
+    const v = t.value.trim(), old = st()[t.dataset.plq] || {};
+    if (!v) delete st()[t.dataset.plq]; else st()[t.dataset.plq] = { v, m: t.dataset.plm ? Number(t.dataset.plm) : old.m || null };
+    save(); redraw();
+  });
+  window.addEventListener("storage", (e) => { if (e.key === KEY) { MEM = null; redraw(); } });
+  setInterval(() => {
+    const L = document.querySelectorAll("[data-plcd]"); if (!L.length || document.hidden) return;
+    const n = nowRome(); let end = false;
+    L.forEach((x) => { const left = Number(x.dataset.plcd) - n; if (left <= 0) end = true; else x.textContent = hms(left); });
+    if (end) redraw();
+  }, 1000);
+
+  window.APP.plive = { rows, count, html, focus, refocus, status, need, ME };
 })();
 </script>
 <script>
@@ -1712,9 +1862,12 @@ function fileDB() {
     renderKpis(C, D);
     $("side").innerHTML = sideHtml(C, D, G, day);
     const wait = C.picks.filter((p) => p.hit === null && !p.rinv && p.vday < C.today).length + C.ideas.filter((i) => i.hit === null && !i.rinv && i.vday < C.today).length;
-    const tabs = '<div class="tabrow"><nav class="tabs" role="tablist">' + [["giocate", "GIOCATE", G.all.length], ["marcatori", "MARCATORI", G.sc.length], ["partite", "PARTITE", D.cards.length], ["esiti", "DA VERIFICARE", wait]]
-      .map(([t, l, n]) => '<button class="tab" role="tab" type="button" data-act="ptab" data-tab="' + t + '" aria-selected="' + (S.tab === t) + '">' + l + (n ? " · " + n : "") + "</button>").join("") + '</nav><button type="button" class="legbtn" data-act="legend" title="Legenda: come si legge questa pagina" aria-label="Legenda">?</button></div>';
-    $("i-body").innerHTML = tabs + (S.tab === "esiti" ? tabResults(C) : S.tab === "partite" ? tabMatches(C, D, G, day) : S.tab === "marcatori" ? tabScorers(C, D, G, day) : tabPlays(C, D, G, day));
+    // PRONO LIVE (03/12/2026): window.APP.plive, strumenti/pronolive.js
+    const PL = window.APP.plive, plr = PL ? PL.rows(D.cards.filter((c) => !S.comps.size || S.comps.has(c.comp)), teamsOf, (c) => { const [home, away] = teamsOf(c); return liveOf(c.date, c.time, c.comp, home, away, c.fx); }) : [], pc = PL ? PL.count(plr) : { n: 0 }, pf = PL ? PL.focus() : null;
+    const tabs = '<div class="tabrow"><nav class="tabs" role="tablist">' + [["giocate", "GIOCATE", G.all.length], ["marcatori", "MARCATORI", G.sc.length], ["live", "PRONO LIVE", pc.n], ["partite", "PARTITE", D.cards.length], ["esiti", "DA VERIFICARE", wait]]
+      .map(([t, l, n]) => '<button class="tab" role="tab" type="button" data-act="ptab" data-tab="' + t + '" aria-selected="' + (S.tab === t) + '">' + (t === "live" && pc.go ? '<i class="pldot" title="c\'è una giocata da fare adesso"></i>' : "") + l + (n ? " · " + n : "") + "</button>").join("") + '</nav><button type="button" class="legbtn" data-act="legend" title="Legenda: come si legge questa pagina" aria-label="Legenda">?</button></div>';
+    $("i-body").innerHTML = tabs + (S.tab === "esiti" ? tabResults(C) : S.tab === "partite" ? tabMatches(C, D, G, day) : S.tab === "marcatori" ? tabScorers(C, D, G, day) : S.tab === "live" && PL ? PL.html(plr, day, S.ready.fixtures, S.comps.size > 0) : tabPlays(C, D, G, day));
+    if (PL) PL.refocus(pf);
     showBanner(); updatePick();
     document.querySelectorAll('#app [data-act="new-idea"], #app [data-act="new-pick"]').forEach((b) => { b.disabled = !(S.db && S.canWrite); });
   }
@@ -3099,7 +3252,7 @@ function fileDB() {
   const sec = (id, title, body) => '<section class="lgs" id="lg-' + id + '"><h4>' + title + "</h4>" + body + "</section>";
 
   function content() {
-    const toc = [["tab", "Tabella"], ["live", "Live"], ["safe", "Bollino SICURO"], ["ck", "I 7 controlli"], ["est", "Stima e quota minima"], ["card", "Scheda partita"], ["news", "Notizie"], ["marc", "Marcatori"], ["tabs", "Altre schede"], ["cons", "Il consiglio e la puntata"], ["prova", "Cosa dicono i numeri"]];
+    const toc = [["tab", "Tabella"], ["live", "Live"], ["safe", "Bollino SICURO"], ["ck", "I 7 controlli"], ["est", "Stima e quota minima"], ["card", "Scheda partita"], ["news", "Notizie"], ["marc", "Marcatori"], ["plive", "Prono live"], ["tabs", "Altre schede"], ["cons", "Il consiglio e la puntata"], ["prova", "Cosa dicono i numeri"]];
     let h = '<nav class="lgtoc">' + toc.map(([id, t]) => '<button type="button" data-lgto="' + id + '">' + t + "</button>").join("") + "</nav>";
 
     h += sec("tab", "LA TABELLA GIOCATE · una riga per ogni giocata",
@@ -3171,6 +3324,16 @@ function fileDB() {
       row('<span class="tag safe">TOP</span>', "Nessun ✗, titolare ✓, almeno 5 ✓ e stima almeno 35% (dal 27/11; prima 40%, quando la stima era più alta).") +
       row("<b>STIMA 43%</b>", "Probabilità che segni: gol attesi della squadra × la sua parte dei gol della squadra quando è in campo × minuti che dovrebbe giocare, più i rigori se li tira lui. Anche il miglior attaccante segna circa 4 volte su 10.<br>· <b>Dal 27/11 la stima è tarata</b> sulla prova con 2.935 casi passati: la formula da sola era troppo ottimista (diceva 25%, segnavano 20 su 100). Prima delle formazioni ufficiali si abbassa di più, con la formazione ufficiale un po' meno.<br>· Claude ricontrolla i marcatori quando escono le <b>formazioni ufficiali</b> (circa un'ora prima) e aggiorna stima e scheda.<br><b>Serve</b> = quota sotto la quale non conviene.") +
       row("<i>tocca la riga</i>", "Si aprono i controlli e i dettagli: stagione, ultime 5 (TIT titolare, ENT entrato, PAN panchina, — non convocato, ⚽ gol), rigori della squadra, cartellini, stanchezza e tutte le partite contro questa squadra."));
+
+    h += sec("plive", "LA SCHEDA PRONO LIVE · squadre da guardare in live, dal 03/12",
+      row("<b>Quali squadre</b>", "Quelle con almeno <b>2,3 gol attesi</b>, ricavati dalle quote del bookmaker prima della partita. La giocata è sempre <b>OVER 0,5 CASA</b> (o <b>TRASFERTA</b>) <b>PRIMO TEMPO</b>: la squadra segna almeno un gol nel primo tempo.") +
+      row("<b>INIZIA TRA 1:20:00</b>", "Conto alla rovescia fino all'inizio. Poi la pagina legge da ESPN minuto e risultato e scrive quanti minuti mancano al 20°.") +
+      row('<b style="color:var(--up)">PUOI GIOCARE</b>', "Siamo tra il 20° e il 30° e la squadra è ancora a 0. Se ha segnato l'avversaria non importa: nella prova cambia pochissimo. Giocala solo se la quota è almeno la <b>quota minima</b> scritta, che sale con i minuti.") +
+      row("<b>NIENTE</b> · <b>TROPPO TARDI</b>", "NIENTE: la squadra ha già segnato entro il 20°, non si gioca. TROPPO TARDI: è passato il 30°.") +
+      row('<span class="res w">✓ PRESA</span> <span class="res l">✗ NON PRESA</span>', "Presa se la squadra ha segnato dopo il 20° e prima dell'intervallo (recupero compreso).") +
+      row("<b>QUOTA CHE VEDI IN LIVE</b>", "Scrivi la quota del tuo bookmaker quando compare PUOI GIOCARE. Resta solo su quel telefono o computer: poi scrivila a Claude in chat, serve per capire se queste giocate convengono.") +
+      row("<b>Cosa dicono i numeri</b>", "Prova su 17.027 partite con le quote. Squadra ancora a 0 al 20°: segna prima dell'intervallo <b>62 volte su 100</b> con almeno 2,6 gol attesi, <b>53 su 100</b> con 2,3-2,6. Al 30° scende a 46 e 40. La prova è su partite di campionato; le coppe non c'erano. L'abitudine di “segnare sempre tardi” non esiste.") +
+      row("⚠", "Le quote live del passato non esistono, quindi non sappiamo ancora se conviene: <b>prova senza soldi fino al 17/12</b>. ESPN può essere in ritardo di circa un minuto: controlla sempre il risultato sul bookmaker."));
 
     h += sec("tabs", "LE ALTRE SCHEDE E LA COLONNA DEI FILTRI",
       row("<b>PARTITE</b>", "Una riga per ogni partita del giorno (anche senza pronostici), con la stima 1-X-2, le giocate e il risultato.") +
@@ -3337,7 +3500,8 @@ function fileDB() {
       row("<b>IMPORTO</b>", "Quanto giochi: serve per calcolare vincita e utile.") +
       row("<b>Dove restano</b>", "Le scelte restano solo su questo dispositivo e in questo browser."));
     h += sec("bsce", "COME SCEGLIE LE PARTITE",
-      row("<b>Per ogni partita</b>", "Guarda le 13 giocate provate nei Pronostici (1X, X2, Over 1,5, Over 0,5 2T, Multigol 1-3 PT…) e prende la <b>più probabile</b> (stima combinata) che ha quota almeno la tua minima e <b>nessun controllo contro (✗)</b>.") +
+      row("<b>Per ogni partita</b>", "Dal 03/12 guarda <b>solo 1X e X2</b> e prende la <b>più probabile</b> (stima combinata) che ha quota almeno la tua minima e <b>nessun controllo contro (✗)</b>.") +
+      row("<b>Perché solo 1X e X2</b>", "Prova su circa 220 giorni passati (3 partite, quota minima 1,20): con tutte le giocate si vincevano 45 bollette su 100 e l'utile era −14%; solo con 1X e X2 47 su 100 e −3%. È il modo che perde meno, ma <b>non guadagna</b>. Con quota minima 1,30 va molto peggio.") +
       row("<b>Quali partite</b>", "Tiene le partite con la stima più alta, fino al numero che hai scelto. Una sola giocata per partita.") +
       row('<span class="tag safe">SICURO</span> <span class="tag w">PRONOSTICO</span>', "SICURO = la giocata ha il bollino dei Pronostici. PRONOSTICO = è anche tra i pronostici del giorno.") +
       row("<b>×</b>", "Scarta una partita che non ti convince: al suo posto entra la migliore delle altre. \"Rimettile\" le fa tornare.") +
@@ -3783,13 +3947,15 @@ function fileDB() {
 <script>
 // LA BOLLETTA (dal 24/11/2026, chiesta dall'utente): la schedina del giorno composta dalla pagina con i nostri calcoli.
 // L'utente sceglie quante partite, la quota minima per partita e l'importo. Per ogni partita del giorno la pagina prende,
-// tra le giocate provate da controlli.py (fixtures.adv), la più probabile con quota >= minima e senza controlli contro (✗);
+// tra 1X e X2 (dal 03/12/2026; prima tutte le giocate provate da controlli.py, fixtures.adv), la più probabile con quota >= minima e senza controlli contro (✗);
 // poi tiene le N partite con la stima più alta. Quota: quella scritta dall'utente, se no quella vera del bookmaker, se no la probabile (~).
 // Scelte, quote scritte, partite scartate e bollette giocate (STORICO BOLLETTE) restano solo nel browser (localStorage "gold.bol").
 (function () {
   "use strict";
   const ME = "bol", on = () => window.APP.active === ME, KEY = "gold.bol";
   const DEF = { n: 3, qmin: 1.2, imp: 10 }, EDGE = 1.03;
+  // SOLO 1X E X2 (03/12/2026, scelto dall'utente dopo la prova strumenti/prova_bolletta/): -3% contro -14% con tutte e 13 le giocate
+  const ONLY = new Set(["1X", "X2"]);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const plain = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
@@ -3855,6 +4021,7 @@ function fileDB() {
       if (S.fresh && bg) continue;
       let best = null;
       for (const c of f.adv.c) {
+        if (!ONLY.has(c.m)) continue;
         const est = Number(c.est);
         if (!(est > 0) || String(c.v || "").includes("x")) continue;  // nessun controllo contro
         const Q = quote(f, c);
@@ -3926,7 +4093,7 @@ function fileDB() {
     const ds = days(), t = today();
     if (!S.day || !ds.includes(S.day)) S.day = ds.includes(t) ? t : ds[0] || null;
     $("side").innerHTML = U.side((ds.length ? U.group("GIORNO", U.pills("bday", ds.map((d) => [d, d === t ? "OGGI" : d === addDays(t, 1) ? "DOMANI" : esc(wd.format(new Date(d + "T12:00:00Z")))]), (v) => v === S.day)) : "") +
-      U.group("COME FUNZIONA", '<p class="mut favtip">Scegli quante partite, la quota minima per partita e l\'importo. La pagina compone la bolletta con le giocate più probabili secondo i nostri calcoli (stima combinata, controlli, quote).<br><br>Tocca <b>×</b> per scartare una partita: entra la migliore delle altre. Scrivi la quota del tuo bookmaker per avere vincita e utile esatti.<br><br>Scelte e bollette giocate restano solo su questo dispositivo.</p>'), S.day ? dayLab(S.day) : "");
+      U.group("COME FUNZIONA", '<p class="mut favtip">Scegli quante partite, la quota minima per partita e l\'importo. La pagina compone la bolletta solo con <b>1X e X2</b>, i più probabili secondo i nostri calcoli (stima combinata, controlli, quote).<br><br>Tocca <b>×</b> per scartare una partita: entra la migliore delle altre. Scrivi la quota del tuo bookmaker per avere vincita e utile esatti.<br><br>Scelte e bollette giocate restano solo su questo dispositivo.</p>'), S.day ? dayLab(S.day) : "");
     const set = '<div class="panel bset"><div class="bsh">IMPOSTA LA TUA BOLLETTA</div><div class="bsr">' +
       '<label><span class="lab">PARTITE</span><input class="cq" type="number" inputmode="numeric" step="1" min="1" max="10" data-bset="n" value="' + nSet() + '"></label>' +
       '<label><span class="lab">QUOTA MINIMA PER PARTITA</span><input class="cq" type="number" inputmode="decimal" step="0.01" min="1.01" data-bset="qmin" value="' + qSet() + '"></label>' +
@@ -3941,7 +4108,7 @@ function fileDB() {
     }
     const B = build(S.day), legs = B.legs, T = totals(legs, B.imp), J = judge(T);
     $("tb-left").textContent = "· " + dayLab(S.day);
-    $("tb-right").textContent = B.total + " partite analizzate · " + B.found + " con una giocata a quota da " + q2(B.qmin) + " in su";
+    $("tb-right").textContent = B.total + " partite analizzate · " + B.found + " con un 1X o X2 a quota da " + q2(B.qmin) + " in su";
     $("kpis").innerHTML = legs.length ? k("QUOTA TOTALE", q2(T.qt)) + k("PROBABILITÀ", Math.round(T.p * 100) + "%", "", once(T.p)) + k("VINCITA", eur(T.win), "", "con " + eur(B.imp)) + k("UTILE", sgn(T.net), "up") : "";
     if (LV) LV.need(legs.map((l) => item(l.f)).concat(st().hist.filter((b) => b.day === S.day).flatMap((b) => b.legs.map(item))));
     h += set;
@@ -3950,9 +4117,9 @@ function fileDB() {
     if (mine.length) h += mine.map((b) => histCard(b, LV, true)).join("");
     h += '<div class="panel bcard"><div class="bch"><span class="bct">🎟 LA BOLLETTA DEL GIORNO</span><span class="mut">' + esc(dayLab(S.day)) + " · " + legs.length + (legs.length === 1 ? " partita" : " partite") + " · quota minima " + q2(B.qmin) + " per partita</span></div>";
     if (!legs.length) {
-      h += '<div class="empty">Nessuna partita ha una giocata con quota da ' + q2(B.qmin) + " in su" + (B.skipped ? " (" + B.skipped + " scartate da te)" : "") + ".<br>Abbassa la quota minima, oppure scrivi le quote del tuo bookmaker nei Pronostici.</div>";
+      h += '<div class="empty">Nessuna partita ha un 1X o X2 con quota da ' + q2(B.qmin) + " in su" + (B.skipped ? " (" + B.skipped + " scartate da te)" : "") + ".<br>Abbassa la quota minima, oppure scrivi le quote del tuo bookmaker nei Pronostici.</div>";
     } else {
-      if (legs.length < B.n) h += '<div class="bwarn">Oggi solo <b>' + legs.length + "</b> " + (legs.length === 1 ? "partita ha" : "partite hanno") + " una giocata con quota da " + q2(B.qmin) + " in su (ne avevi chieste " + B.n + "). Abbassa la quota minima per averne di più.</div>";
+      if (legs.length < B.n) h += '<div class="bwarn">Oggi solo <b>' + legs.length + "</b> " + (legs.length === 1 ? "partita ha" : "partite hanno") + " un 1X o X2 con quota da " + q2(B.qmin) + " in su (ne avevi chieste " + B.n + "). Abbassa la quota minima per averne di più.</div>";
       h += '<div class="gtw"><table class="gt bt"><thead><tr><th class="c">#</th><th>ORA</th><th>PARTITA</th><th>GIOCATA</th><th class="c">PROB.</th><th class="c">QUOTA</th><th class="c">ESITO</th><th></th></tr></thead><tbody>' +
         legs.map((l, i) => legRow(l, i, LV, true)).join("") + "</tbody></table></div>";
       const sts = legs.map((l) => legState({ date: l.f.date, time: l.f.time, comp: l.f.comp, home: l.f.home, away: l.f.away, links: l.f.links, m: l.m }).s);
@@ -3968,7 +4135,7 @@ function fileDB() {
     if (S.fresh) notes.push('Sto usando solo le partite non ancora iniziate. <button type="button" class="linkbtn" data-bact="fresh">Usa tutte le partite del giorno</button>');
     if (notes.length) h += '<div class="bnotes">' + notes.map((x) => "<div>" + x + "</div>").join("") + "</div>";
     h += "</div>";
-    h += '<div class="note">Come sceglie: per ogni partita prende la giocata <b>più probabile</b> (stima combinata dei Pronostici) con quota almeno ' + q2(B.qmin) + " e nessun controllo contro (✗); poi tiene le " + B.n + " partite con la stima più alta. Probabilità della bolletta = prodotto delle stime. " +
+    h += '<div class="note">Come sceglie: per ogni partita prende, tra <b>1X e X2</b>, la giocata <b>più probabile</b> (stima combinata dei Pronostici) con quota almeno ' + q2(B.qmin) + " e nessun controllo contro (✗); poi tiene le " + B.n + " partite con la stima più alta. Probabilità della bolletta = prodotto delle stime. " +
       "⏳ Prima di giocare guarda le formazioni ufficiali. ⚠ Gioca solo soldi che puoi permetterti di perdere: ogni partita in più abbassa la probabilità.</div>";
     $("b-body").innerHTML = h;
   }
