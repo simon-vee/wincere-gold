@@ -3502,6 +3502,7 @@ function fileDB() {
     h += sec("bsce", "COME SCEGLIE LE PARTITE",
       row("<b>Per ogni partita</b>", "Dal 03/12 guarda <b>solo 1X e X2</b> e prende la <b>più probabile</b> (stima combinata) che ha quota almeno la tua minima e <b>nessun controllo contro (✗)</b>.") +
       row("<b>Perché solo 1X e X2</b>", "Prova su circa 220 giorni passati (3 partite, quota minima 1,20): con tutte le giocate si vincevano 45 bollette su 100 e l'utile era −14%; solo con 1X e X2 47 su 100 e −3%. È il modo che perde meno, ma <b>non guadagna</b>. Con quota minima 1,30 va molto peggio.") +
+      row("<b>Stima minima 65%</b>", "Dal 03/12 entrano solo 1X e X2 con stima almeno 65%. Nella prova, sotto il 60% le nostre stime erano troppo ottimiste: con stima 55-60% ne uscivano 45 su 100. Se le partite buone sono poche la bolletta resta più corta, o quel giorno non c'è.") +
       row("<b>Quali partite</b>", "Tiene le partite con la stima più alta, fino al numero che hai scelto. Una sola giocata per partita.") +
       row('<span class="tag safe">SICURO</span> <span class="tag w">PRONOSTICO</span>', "SICURO = la giocata ha il bollino dei Pronostici. PRONOSTICO = è anche tra i pronostici del giorno.") +
       row("<b>×</b>", "Scarta una partita che non ti convince: al suo posto entra la migliore delle altre. \"Rimettile\" le fa tornare.") +
@@ -3514,7 +3515,7 @@ function fileDB() {
       row("<b>QUOTA TOTALE</b>", "Le quote moltiplicate tra loro (es. 1,25 × 1,30 × 1,22 = 1,98).") +
       row("<b>PROBABILITÀ</b>", "Le stime moltiplicate tra loro: quante volte su 100 prenderesti questa bolletta (es. 80% × 80% × 80% = 51%, circa 1 volta su 2).") +
       row("<b>VINCITA · UTILE</b>", "Vincita = importo × quota totale. Utile = vincita − importo.") +
-      row('<span class="cv cv-go">CONVIENE</span> <span class="cv cv-small">AL LIMITE</span> <span class="cv cv-no">NON CONVIENE</span>', "Confronta la quota totale con quella che servirebbe (100 ÷ probabilità, più il 3%). Sotto quella quota, giocandola sempre, alla lunga si perde, anche se oggi la vinci."));
+      row('<span class="cv cv-go">CONVIENE</span> <span class="cv cv-small">AL LIMITE</span> <span class="cv cv-no">NON CONVIENE</span>', "Confronta la quota totale con quella che servirebbe (100 ÷ probabilità, più il 3%). Sotto quella quota, giocandola sempre, alla lunga si perde, anche se oggi la vinci. <b>CONVIENE</b> vale secondo le nostre stime, non è una garanzia: nella prova sul passato nessun tipo di bolletta ha guadagnato in modo sicuro."));
     h += sec("bgio", "✓ L'HO GIOCATA",
       row("<b>Salva</b>", "Salva la bolletta così com'è adesso (partite, quote, importo) nello STORICO BOLLETTE. In alto nella scheda del giorno compare \"LA TUA BOLLETTA GIOCATA\" con il live.") +
       row("<b>Live</b>", "Durante le partite ogni giocata mostra PRESA / PERSA / PER ORA ✓ / PER ORA ✗ / IN CORSO, e la bolletta VINTA, PERSA o IN CORSO."));
@@ -3956,6 +3957,8 @@ function fileDB() {
   const DEF = { n: 3, qmin: 1.2, imp: 10 }, EDGE = 1.03;
   // SOLO 1X E X2 (03/12/2026, scelto dall'utente dopo la prova strumenti/prova_bolletta/): -3% contro -14% con tutte e 13 le giocate
   const ONLY = new Set(["1X", "X2"]);
+  // STIMA MINIMA 65% per partita (03/12/2026, confermata dall'utente): sotto, nella prova, le 1X/X2 uscivano meno della stima e perdevano dal 12% in su
+  const EMIN = 65;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const plain = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
@@ -4023,7 +4026,7 @@ function fileDB() {
       for (const c of f.adv.c) {
         if (!ONLY.has(c.m)) continue;
         const est = Number(c.est);
-        if (!(est > 0) || String(c.v || "").includes("x")) continue;  // nessun controllo contro
+        if (!(est >= EMIN) || String(c.v || "").includes("x")) continue;  // nessun controllo contro
         const Q = quote(f, c);
         if (!Q.q || Q.q < qmin) continue;
         const o = { f, m: c.m, est, safe: !!c.safe, q: Q.q, src: Q.src, key: keyOf(f, c.m), begun: bg, pick: pk.has(plain(f.home + " - " + f.away) + "|" + plain(c.m)) };
@@ -4040,7 +4043,7 @@ function fileDB() {
     return { qt, p, win: imp * qt, net: imp * qt - imp, ev: p * qt, need: Math.ceil(EDGE * 100 / p) / 100 };
   }
   function judge(T) {
-    if (T.ev >= EDGE) return { k: "go", t: "CONVIENE", why: "La quota totale è più alta di quella che serve (" + q2(T.need) + "): alla lunga questa bolletta guadagna." };
+    if (T.ev >= EDGE) return { k: "go", t: "CONVIENE", why: "La quota totale è più alta di quella che serve (" + q2(T.need) + ") secondo le nostre stime. Non è una garanzia: nella prova sul passato nessun tipo di bolletta ha guadagnato in modo sicuro." };
     if (T.ev >= 0.95) return { k: "small", t: "AL LIMITE", why: "Per essere conveniente servirebbe una quota totale di almeno " + q2(T.need) + ". Se la giochi, punta poco." };
     return { k: "no", t: "NON CONVIENE", why: "Per essere conveniente servirebbe una quota totale di almeno " + q2(T.need) + ": con queste quote, alla lunga, si perde. Prova a scrivere le quote del tuo bookmaker o a cambiare le scelte." };
   }
@@ -4108,7 +4111,7 @@ function fileDB() {
     }
     const B = build(S.day), legs = B.legs, T = totals(legs, B.imp), J = judge(T);
     $("tb-left").textContent = "· " + dayLab(S.day);
-    $("tb-right").textContent = B.total + " partite analizzate · " + B.found + " con un 1X o X2 a quota da " + q2(B.qmin) + " in su";
+    $("tb-right").textContent = B.total + " partite analizzate · " + B.found + " con un 1X o X2 (stima almeno " + EMIN + "%) a quota da " + q2(B.qmin) + " in su";
     $("kpis").innerHTML = legs.length ? k("QUOTA TOTALE", q2(T.qt)) + k("PROBABILITÀ", Math.round(T.p * 100) + "%", "", once(T.p)) + k("VINCITA", eur(T.win), "", "con " + eur(B.imp)) + k("UTILE", sgn(T.net), "up") : "";
     if (LV) LV.need(legs.map((l) => item(l.f)).concat(st().hist.filter((b) => b.day === S.day).flatMap((b) => b.legs.map(item))));
     h += set;
@@ -4117,9 +4120,9 @@ function fileDB() {
     if (mine.length) h += mine.map((b) => histCard(b, LV, true)).join("");
     h += '<div class="panel bcard"><div class="bch"><span class="bct">🎟 LA BOLLETTA DEL GIORNO</span><span class="mut">' + esc(dayLab(S.day)) + " · " + legs.length + (legs.length === 1 ? " partita" : " partite") + " · quota minima " + q2(B.qmin) + " per partita</span></div>";
     if (!legs.length) {
-      h += '<div class="empty">Nessuna partita ha un 1X o X2 con quota da ' + q2(B.qmin) + " in su" + (B.skipped ? " (" + B.skipped + " scartate da te)" : "") + ".<br>Abbassa la quota minima, oppure scrivi le quote del tuo bookmaker nei Pronostici.</div>";
+      h += '<div class="empty">Nessuna partita ha un 1X o X2 con stima almeno ' + EMIN + "% e quota da " + q2(B.qmin) + " in su" + (B.skipped ? " (" + B.skipped + " scartate da te)" : "") + ".<br>Oggi meglio saltare la bolletta.</div>";
     } else {
-      if (legs.length < B.n) h += '<div class="bwarn">Oggi solo <b>' + legs.length + "</b> " + (legs.length === 1 ? "partita ha" : "partite hanno") + " un 1X o X2 con quota da " + q2(B.qmin) + " in su (ne avevi chieste " + B.n + "). Abbassa la quota minima per averne di più.</div>";
+      if (legs.length < B.n) h += '<div class="bwarn">Oggi solo <b>' + legs.length + "</b> " + (legs.length === 1 ? "partita ha" : "partite hanno") + " un 1X o X2 con stima almeno " + EMIN + "% e quota da " + q2(B.qmin) + " in su (ne avevi chieste " + B.n + "). La bolletta resta più corta: meglio così che aggiungere partite deboli.</div>";
       h += '<div class="gtw"><table class="gt bt"><thead><tr><th class="c">#</th><th>ORA</th><th>PARTITA</th><th>GIOCATA</th><th class="c">PROB.</th><th class="c">QUOTA</th><th class="c">ESITO</th><th></th></tr></thead><tbody>' +
         legs.map((l, i) => legRow(l, i, LV, true)).join("") + "</tbody></table></div>";
       const sts = legs.map((l) => legState({ date: l.f.date, time: l.f.time, comp: l.f.comp, home: l.f.home, away: l.f.away, links: l.f.links, m: l.m }).s);
@@ -4135,7 +4138,7 @@ function fileDB() {
     if (S.fresh) notes.push('Sto usando solo le partite non ancora iniziate. <button type="button" class="linkbtn" data-bact="fresh">Usa tutte le partite del giorno</button>');
     if (notes.length) h += '<div class="bnotes">' + notes.map((x) => "<div>" + x + "</div>").join("") + "</div>";
     h += "</div>";
-    h += '<div class="note">Come sceglie: per ogni partita prende, tra <b>1X e X2</b>, la giocata <b>più probabile</b> (stima combinata dei Pronostici) con quota almeno ' + q2(B.qmin) + " e nessun controllo contro (✗); poi tiene le " + B.n + " partite con la stima più alta. Probabilità della bolletta = prodotto delle stime. " +
+    h += '<div class="note">Come sceglie: per ogni partita prende, tra <b>1X e X2</b>, la giocata <b>più probabile</b> (stima combinata dei Pronostici, <b>almeno ' + EMIN + '%</b>) con quota almeno ' + q2(B.qmin) + " e nessun controllo contro (✗); poi tiene le " + B.n + " partite con la stima più alta. Probabilità della bolletta = prodotto delle stime. " +
       "⏳ Prima di giocare guarda le formazioni ufficiali. ⚠ Gioca solo soldi che puoi permetterti di perdere: ogni partita in più abbassa la probabilità.</div>";
     $("b-body").innerHTML = h;
   }
