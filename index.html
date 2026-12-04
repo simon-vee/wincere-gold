@@ -970,6 +970,7 @@ table.gt.msc td.mk.sc b { font-weight: 700; color: #111827; }
 .plx small { font-size: 11px; color: #4b5563; }
 .pl-cd .plx { background: #eef4ff; } .pl-W .plx { background: #ecfdf3; color: #166534; } .pl-L .plx { background: #fef2f2; color: #991b1b; }
 .pl-go .plx { background: #15803d; color: #fff; } .pl-go .plx small { color: #fff; }
+.plc.pl-no { border-left-color: #ea580c; } .pl-no .plx { background: #fff7ed; color: #9a3412; } .pl-no .plx small { color: #9a3412; }  /* NIENTE: HA GIÀ SEGNATO in arancione (04/12/2026, scelto dall'utente) */
 .plgo { font-size: 20px; letter-spacing: .03em; } .plgm { font-weight: 700; font-size: 13px; }
 .plr { padding: 9px 12px; font-size: 12px; }
 @media (max-width: 760px) { .plb { grid-template-columns: minmax(0, 1fr); } .plx { order: -1; } .pli { gap: 10px 18px; } .pli .cq { font-size: 16px; } }
@@ -3337,7 +3338,7 @@ function fileDB() {
       row("<b>Quali squadre</b>", "Quelle con almeno <b>2,3 gol attesi</b>, ricavati dalle quote del bookmaker prima della partita. La giocata è sempre <b>OVER 0,5 CASA</b> (o <b>TRASFERTA</b>) <b>PRIMO TEMPO</b>: la squadra segna almeno un gol nel primo tempo.") +
       row("<b>INIZIA TRA 1:20:00</b>", "Conto alla rovescia fino all'inizio. Poi la pagina legge da ESPN minuto e risultato e scrive quanti minuti mancano al 15°.") +
       row('<b style="color:var(--up)">PUOI GIOCARE</b>', "Siamo tra il 15° e il 30° e la squadra è ancora a 0 (dal 04/12; prima si partiva dal 20°). Se ha segnato l'avversaria non importa: nella prova cambia pochissimo. Giocala solo se la quota è almeno la <b>quota minima</b> scritta, che sale con i minuti: con almeno 2,6 gol attesi 1,53 al 15°, 1,70 al 20°, 1,87 al 25°, 2,26 al 30°; con 2,3-2,6 gol attesi 1,83 / 2,00 / 2,18 / 2,60.") +
-      row("<b>NIENTE</b> · <b>TROPPO TARDI</b>", "NIENTE: la squadra ha già segnato entro il 15°, non si gioca. TROPPO TARDI: è passato il 30°.") +
+      row('<b style="color:#9a3412">NIENTE</b> · <b>TROPPO TARDI</b>', "NIENTE (riquadro arancione): la squadra ha già segnato entro il 15°, non si gioca. TROPPO TARDI: è passato il 30°.") +
       row('<span class="res w">✓ PRESA</span> <span class="res l">✗ NON PRESA</span>', "Presa se la squadra ha segnato dopo il 15° e prima dell'intervallo (recupero compreso).") +
       row("<b>QUOTA CHE VEDI IN LIVE</b>", "Scrivi la quota del tuo bookmaker quando compare PUOI GIOCARE. Resta solo su quel telefono o computer: poi scrivila a Claude in chat, serve per capire se queste giocate convengono.") +
       row("<b>Cosa dicono i numeri</b>", "Prova su 17.027 partite con le quote. Squadra ancora a 0 al 15°: segna prima dell'intervallo <b>68 volte su 100</b> con almeno 2,6 gol attesi, <b>57 su 100</b> con 2,3-2,6 (al 20° 62 e 53, al 30° 46 e 40). Al 15° la squadra è ancora a 0 in circa 7 partite su 10. La prova è su partite di campionato; le coppe non c'erano. L'abitudine di “segnare sempre tardi” non esiste.") +
