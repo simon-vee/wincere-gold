@@ -964,7 +964,7 @@ table.gt.msc td.mk.sc b { font-weight: 700; color: #111827; }
 .pli .lab { display: block; margin-bottom: 3px; }
 .pli .mut { display: block; font-size: 11px; } .pli .tag + .mut { display: inline; }
 .pli .cq { width: 84px; }
-.plq { display: inline-flex; gap: 6px; } .plq span { padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); } .plq b { color: #111827; }
+.plq { display: inline-flex; flex-wrap: wrap; gap: 6px; } .plq span { padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); } .plq b { color: #111827; }
 .plq span.on { border-color: var(--up); background: #ecfdf3; color: #166534; }
 .plx { display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: center; padding: 10px; border-radius: 8px; background: #f3f4f6; font-size: 13px; }
 .plx small { font-size: 11px; color: #4b5563; }
@@ -1529,14 +1529,14 @@ function fileDB() {
 <script>
 /* PRONO LIVE (03/12/2026, chiesto dall'utente): scheda di Pronostici tra MARCATORI e PARTITE.
    Squadre con almeno 2,3 gol attesi (fixtures.live, scritto da strumenti/controlli.py). La giocata è OVER 0,5 CASA / TRASFERTA PRIMO TEMPO, da giocare in live:
-   conto alla rovescia fino all'inizio, poi minuto vero da ESPN (window.APP.live); se al 20' la squadra è ancora a 0 → PUOI GIOCARE fino al 30', poi TROPPO TARDI.
-   Non conta se l'avversaria ha segnato (prova: strumenti/prova_primotempo/bt_live.py). Gol fino al 20' compreso = NIENTE.
+   conto alla rovescia fino all'inizio, poi minuto vero da ESPN (window.APP.live); se al 15' la squadra è ancora a 0 → PUOI GIOCARE fino al 30', poi TROPPO TARDI (dal 04/12/2026; prima dal 20').
+   Non conta se l'avversaria ha segnato (prova: strumenti/prova_primotempo/bt_live.py). Gol fino al 15' compreso = NIENTE.
    La quota che l'utente vede in live resta nel browser (localStorage "gold.live"); poi la riporta a Claude in chat. */
 (function () {
   "use strict";
-  const ME = "plive", KEY = "gold.live", FROM = 20, TO = 30;
-  // quota alla pari al 20', 25' e 30' (dalla prova su 17.027 partite); la quota minima ha il 5% di margine in più
-  const PAR = { hi: [1.62, 1.78, 2.15], mid: [1.90, 2.08, 2.48] }, EDGE = 1.05;
+  const ME = "plive", KEY = "gold.live", FROM = 15, TO = 30;
+  // quota alla pari al 15', 20', 25' e 30' (dalla prova su 17.027 partite); la quota minima ha il 5% di margine in più
+  const PAR = { hi: [1.46, 1.62, 1.78, 2.15], mid: [1.74, 1.90, 2.08, 2.48] }, EDGE = 1.05, MS = [15, 20, 25, 30];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const nf = (n, d) => Number(n).toFixed(d).replace(".", ",");
   const q2 = (n) => nf(n, 2);
@@ -1544,9 +1544,9 @@ function fileDB() {
   const nowRome = () => Date.parse(romeFmt.format(new Date()).replace(" ", "T") + "Z");
   const kickOf = (x) => (x.date && x.time ? Date.parse(x.date + "T" + x.time + ":00Z") : NaN);
 
-  // quota minima al minuto m (tra 20', 25' e 30' si va in linea retta sulla probabilità)
+  // quota minima al minuto m (tra 15', 20', 25' e 30' si va in linea retta sulla probabilità)
   function need(xg, m) {
-    const P = PAR[xg >= 2.6 ? "hi" : "mid"], t = Math.min(Math.max(m, 20), 30), i = t < 25 ? 0 : 1, w = (t - 20 - 5 * i) / 5;
+    const P = PAR[xg >= 2.6 ? "hi" : "mid"], t = Math.min(Math.max(m, 15), 30), i = Math.min(2, Math.floor((t - 15) / 5)), w = (t - 15 - 5 * i) / 5;
     return EDGE / ((1 - w) / P[i] + w / P[i + 1]);
   }
   const minute = (clock) => { const m = /(\d+)/.exec(String(clock || "")); return m ? Number(m[1]) : null; };
@@ -1571,7 +1571,7 @@ function fileDB() {
       return { k: "L", t: "✗ NON PRESA", n: "non ha segnato nel primo tempo" };
     }
     if (now === null) return { k: "wait", t: "IN CORSO", n: "aspetto il minuto da ESPN" };
-    if (now < FROM) return { k: "cd", m: now, t: "MANCANO " + (FROM - now) + (FROM - now === 1 ? " MINUTO" : " MINUTI") + " AL 20°", n: "ancora a 0: se resta così, al 20° puoi giocare" };
+    if (now < FROM) return { k: "cd", m: now, t: "MANCANO " + (FROM - now) + (FROM - now === 1 ? " MINUTO" : " MINUTI") + " AL " + FROM + "°", n: "ancora a 0: se resta così, al " + FROM + "° puoi giocare" };
     if (now <= TO) return { k: "go", m: now, t: "PUOI GIOCARE" };
     return { k: "late", m: now, t: "TROPPO TARDI", n: "dopo il 30° non si gioca più · ancora a 0" };
   }
@@ -1607,9 +1607,9 @@ function fileDB() {
 
   function card(o, night) {
     const U = window.APP.ui, LV = window.APP.live, c = o.c, S = o.st, live = o.L && o.L.state !== "pre", u = st()[o.id] || {}, uq = numOf(u.v), can = S.k === "go";
-    const cur = can ? need(o.xg, S.m) : 0, band = !can ? -1 : S.m < 25 ? 0 : S.m < 30 ? 1 : 2, ref = need(o.xg, u.m || 20);
+    const cur = can ? need(o.xg, S.m) : 0, band = !can ? -1 : S.m < 20 ? 0 : S.m < 25 ? 1 : S.m < 30 ? 2 : 3, ref = need(o.xg, u.m || FROM);
     let box;
-    if (S.k === "pre") box = '<b>INIZIA TRA <span class="num" data-plcd="' + o.kick + '">' + hms(o.kick - nowRome()) + '</span></b><small>il conto alla rovescia per il 20° parte con la partita</small>';
+    if (S.k === "pre") box = '<b>INIZIA TRA <span class="num" data-plcd="' + o.kick + '">' + hms(o.kick - nowRome()) + '</span></b><small>il conto alla rovescia per il 15° parte con la partita</small>';
     else if (can) box = '<b class="plgo">PUOI GIOCARE</b><span class="plgm">' + game(o.s) + " (" + esc(o.team) + ')</span><small>solo se la quota è almeno <b class="num">' + q2(cur) + "</b> · controlla sul bookmaker che non abbia appena segnato</small>";
     else box = "<b>" + esc(S.t) + "</b>" + (S.n ? "<small>" + S.n + "</small>" : "");
     let verd = "";
@@ -1619,7 +1619,7 @@ function fileDB() {
       (live ? '<span class="pls num"><b>' + esc(LV.scoreTxt(o.L)) + "</b> " + LV.clockTag(o.L) + "</span>" : "") + "</div>" +
       '<div class="plb"><div class="pli"><div><span class="lab">LA GIOCATA</span><b>' + game(o.s) + '</b><span class="mut">segna ' + esc(o.team) + "</span></div>" +
       '<div><span class="lab">GOL ATTESI</span><b class="num">' + nf(o.xg, 1) + "</b></div>" +
-      '<div><span class="lab">QUOTA MINIMA IN LIVE</span><span class="plq num">' + [20, 25, 30].map((m, i) => "<span" + (band === i ? ' class="on"' : "") + ">" + m + "° <b>" + q2(need(o.xg, m)) + "</b></span>").join("") + "</span></div>" +
+      '<div><span class="lab">QUOTA MINIMA IN LIVE</span><span class="plq num">' + MS.map((m, i) => "<span" + (band === i ? ' class="on"' : "") + ">" + m + "° <b>" + q2(need(o.xg, m)) + "</b></span>").join("") + "</span></div>" +
       '<div><label><span class="lab">QUOTA CHE VEDI IN LIVE</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-plq="' + esc(o.id) + '" data-plm="' + (can ? S.m : "") + '" value="' + esc(u.v || "") + '" placeholder="es. 1,80"></label> ' + verd + "</div></div>" +
       '<div class="plx">' + box + "</div></div></div>";
   }
@@ -1630,7 +1630,7 @@ function fileDB() {
     const seen = R.filter((o) => numOf((st()[o.id] || {}).v)).map((o) => { const u = st()[o.id]; return esc(o.team) + " " + q2(numOf(u.v)) + (u.m ? " al " + u.m + "°" : ""); });
     return (LV ? LV.bar() : "") + L.map((o) => card(o, o.c.date !== day)).join("") + (seen.length ? '<div class="panel plr"><b>DA SCRIVERE A CLAUDE:</b> quote live ' + seen.join(" · ") + "</div>" : "") + note();
   }
-  const note = () => '<div class="note"><b>PROVA SENZA SOLDI fino al 17/12.</b> Qui ci sono le squadre da almeno 2,3 gol attesi (dalle quote del bookmaker). Se al 20° la squadra è ancora a 0, anche se l\'avversaria ha segnato, compare PUOI GIOCARE; resta fino al 30°. ' +
+  const note = () => '<div class="note"><b>PROVA SENZA SOLDI fino al 17/12.</b> Qui ci sono le squadre da almeno 2,3 gol attesi (dalle quote del bookmaker). Se al 15° la squadra è ancora a 0, anche se l\'avversaria ha segnato, compare PUOI GIOCARE; resta fino al 30°. ' +
     "Vale solo se il bookmaker paga almeno la quota minima. Il minuto arriva da ESPN ogni 30 secondi e può essere in ritardo di circa un minuto: controlla sempre sul bookmaker. La scritta compare solo con la pagina aperta.</div>";
 
   // ---------- la pagina si ridisegna ogni 30 secondi: la casella che stai scrivendo resta aperta ----------
@@ -3335,12 +3335,13 @@ function fileDB() {
 
     h += sec("plive", "LA SCHEDA PRONO LIVE · squadre da guardare in live, dal 03/12",
       row("<b>Quali squadre</b>", "Quelle con almeno <b>2,3 gol attesi</b>, ricavati dalle quote del bookmaker prima della partita. La giocata è sempre <b>OVER 0,5 CASA</b> (o <b>TRASFERTA</b>) <b>PRIMO TEMPO</b>: la squadra segna almeno un gol nel primo tempo.") +
-      row("<b>INIZIA TRA 1:20:00</b>", "Conto alla rovescia fino all'inizio. Poi la pagina legge da ESPN minuto e risultato e scrive quanti minuti mancano al 20°.") +
-      row('<b style="color:var(--up)">PUOI GIOCARE</b>', "Siamo tra il 20° e il 30° e la squadra è ancora a 0. Se ha segnato l'avversaria non importa: nella prova cambia pochissimo. Giocala solo se la quota è almeno la <b>quota minima</b> scritta, che sale con i minuti.") +
-      row("<b>NIENTE</b> · <b>TROPPO TARDI</b>", "NIENTE: la squadra ha già segnato entro il 20°, non si gioca. TROPPO TARDI: è passato il 30°.") +
-      row('<span class="res w">✓ PRESA</span> <span class="res l">✗ NON PRESA</span>', "Presa se la squadra ha segnato dopo il 20° e prima dell'intervallo (recupero compreso).") +
+      row("<b>INIZIA TRA 1:20:00</b>", "Conto alla rovescia fino all'inizio. Poi la pagina legge da ESPN minuto e risultato e scrive quanti minuti mancano al 15°.") +
+      row('<b style="color:var(--up)">PUOI GIOCARE</b>', "Siamo tra il 15° e il 30° e la squadra è ancora a 0 (dal 04/12; prima si partiva dal 20°). Se ha segnato l'avversaria non importa: nella prova cambia pochissimo. Giocala solo se la quota è almeno la <b>quota minima</b> scritta, che sale con i minuti: con almeno 2,6 gol attesi 1,53 al 15°, 1,70 al 20°, 1,87 al 25°, 2,26 al 30°; con 2,3-2,6 gol attesi 1,83 / 2,00 / 2,18 / 2,60.") +
+      row("<b>NIENTE</b> · <b>TROPPO TARDI</b>", "NIENTE: la squadra ha già segnato entro il 15°, non si gioca. TROPPO TARDI: è passato il 30°.") +
+      row('<span class="res w">✓ PRESA</span> <span class="res l">✗ NON PRESA</span>', "Presa se la squadra ha segnato dopo il 15° e prima dell'intervallo (recupero compreso).") +
       row("<b>QUOTA CHE VEDI IN LIVE</b>", "Scrivi la quota del tuo bookmaker quando compare PUOI GIOCARE. Resta solo su quel telefono o computer: poi scrivila a Claude in chat, serve per capire se queste giocate convengono.") +
-      row("<b>Cosa dicono i numeri</b>", "Prova su 17.027 partite con le quote. Squadra ancora a 0 al 20°: segna prima dell'intervallo <b>62 volte su 100</b> con almeno 2,6 gol attesi, <b>53 su 100</b> con 2,3-2,6. Al 30° scende a 46 e 40. La prova è su partite di campionato; le coppe non c'erano. L'abitudine di “segnare sempre tardi” non esiste.") +
+      row("<b>Cosa dicono i numeri</b>", "Prova su 17.027 partite con le quote. Squadra ancora a 0 al 15°: segna prima dell'intervallo <b>68 volte su 100</b> con almeno 2,6 gol attesi, <b>57 su 100</b> con 2,3-2,6 (al 20° 62 e 53, al 30° 46 e 40). Al 15° la squadra è ancora a 0 in circa 7 partite su 10. La prova è su partite di campionato; le coppe non c'erano. L'abitudine di “segnare sempre tardi” non esiste.") +
+      row("<b>NOTIFICA AL 15°</b>", "Dal 04/12 Claude ti manda una notifica sul telefono quando una squadra della lista è ancora a 0 al 15°, con la giocata e la quota minima. Arriva solo se la sessione di Claude è aperta sul computer, come per le formazioni ufficiali.") +
       row("⚠", "Le quote live del passato non esistono, quindi non sappiamo ancora se conviene: <b>prova senza soldi fino al 17/12</b>. ESPN può essere in ritardo di circa un minuto: controlla sempre il risultato sul bookmaker."));
 
     h += sec("tabs", "LE ALTRE SCHEDE E LA COLONNA DEI FILTRI",
