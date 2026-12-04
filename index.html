@@ -1803,9 +1803,11 @@ function fileDB() {
     const ideas = S.ideas.map((i) => {
       const lk = (byPlayer.get(i.player) || []).filter((x) => x.date <= i.date && x.date >= addDays(i.date, -1)).sort((a, b) => b.date.localeCompare(a.date))[0];
       // RINVIATA (dal 27/11/2026): rinv = partita rinviata o annullata, la giocata non conta (né esito né statistiche)
-      const own = i.rinv !== true && (i.hit === true || i.hit === false), hit = i.rinv === true ? null : own ? i.hit : lk && (lk.hit === true || lk.hit === false) ? lk.hit : null;
+      // NON CONVOCATO / NON ENTRATO (dal 04/12/2026): out "nc" / "ne", il marcatore non ha giocato e non conta (come una partita rinviata)
+      const off = i.rinv === true || i.out === "nc" || i.out === "ne";
+      const own = !off && (i.hit === true || i.hit === false), hit = off ? null : own ? i.hit : lk && (lk.hit === true || lk.hit === false) ? lk.hit : null;
       const fx = fxOf(i.date, i.match), time = i.time || (fx && fx.time) || "";
-      return Object.assign({}, i, { played: !!lk, hit, auto: !own && hit !== null, fx, time, vday: vdayOf(i.date, time) });
+      return Object.assign({}, i, { played: !!lk, hit, auto: !own && hit !== null, fx, time, vday: vdayOf(i.date, time), rinv: off });
     });
     const picks = S.picks.map((p) => {
       const fx = fxOf(p.date, p.match), time = p.time || (fx && fx.time) || "";
@@ -1918,6 +1920,8 @@ function fileDB() {
     const h = o.x.hit;
     if (h === true) return '<span class="res w">✓ ' + (o.t === "i" ? "SEGNATO" : "PRESO") + "</span>";
     if (h === false) return '<span class="res l">✗ ' + (o.t === "i" ? "NO" : "PERSO") + "</span>";
+    if (o.t === "i" && o.x.out === "nc") return '<span class="res r" title="Non era tra i convocati: non conta, né preso né perso">NON CONVOCATO</span>';
+    if (o.t === "i" && o.x.out === "ne") return '<span class="res r" title="In panchina e mai entrato: non conta, né preso né perso">NON ENTRATO</span>';
     if (o.x.rinv === true || (L && L.rinv)) return '<span class="res r" title="Partita rinviata o annullata: la giocata non conta">RINVIATA</span>';
     if (liveOn(L)) return liveRes(o, L);
     return o.x.vday < today ? '<span class="res o">DA VERIFICARE</span>' : '<span class="res p">da giocare</span>';
@@ -2854,7 +2858,7 @@ function fileDB() {
     const fx = new Map(S.fixtures.map((f) => [f.date + "|" + norm(f.home) + " - " + norm(f.away), f])), today = todayISO();
     const mk = (t) => (x) => {
       const f = fx.get(x.date + "|" + norm(x.match)), time = x.time || (f && f.time) || "";
-      const o = Object.assign({}, x, { t, time, vday: vdayOf(x.date, time), match: norm(x.match), comp: norm(x.comp || (f && f.comp) || ""), rinv: x.rinv === true, hit: x.rinv !== true && (x.hit === true || x.hit === false) ? x.hit : null });
+      const o = Object.assign({}, x, { t, time, vday: vdayOf(x.date, time), match: norm(x.match), comp: norm(x.comp || (f && f.comp) || ""), rinv: x.rinv === true || OUT(x), hit: x.rinv !== true && !OUT(x) && (x.hit === true || x.hit === false) ? x.hit : null });
       o.kind = kindOf(o); return o;
     };
     return [].concat(S.picks.map(mk("p")), S.ideas.map(mk("i"))).filter((o) => o.match && /^\d{4}-\d{2}-\d{2}$/.test(o.vday || "") && o.vday <= today);
@@ -2975,9 +2979,13 @@ function fileDB() {
   }
   // TUTTE LE GIOCATE: una riga per giocata, divise per giorno (dal più recente); tocca una riga per il motivo
   const confLow = (c) => (confTxt[c] ? confTxt[c].charAt(0) + confTxt[c].slice(1).toLowerCase() : "—");
+  // NON CONVOCATO / NON ENTRATO (dal 04/12/2026, chiesto dall'utente): il marcatore non ha giocato, non conta (come RINVIATA)
+  const OUT = (x) => x.out === "nc" || x.out === "ne";
+  const outTag = (o) => (o.out === "nc" ? '<span class="res r" title="Non era tra i convocati: non conta">NON CONVOCATO</span>' : '<span class="res r" title="In panchina e mai entrato: non conta">NON ENTRATO</span>');
   function resCell(o) {
     if (o.hit === true) return '<span class="res w">✓ ' + (o.t === "i" ? "SEGNATO" : "PRESO") + "</span>";
     if (o.hit === false) return '<span class="res l">✗ ' + (o.t === "i" ? "NO" : "PERSO") + "</span>";
+    if (OUT(o)) return outTag(o);
     if (o.rinv) return '<span class="res r" title="Partita rinviata o annullata: non conta">RINVIATA</span>';
     return '<span class="res o">IN ATTESA</span>';
   }
@@ -3339,6 +3347,7 @@ function fileDB() {
       row("<b>PARTITE</b>", "Una riga per ogni partita del giorno (anche senza pronostici), con la stima 1-X-2, le giocate e il risultato.") +
       row("<b>DA VERIFICARE</b>", "Pronostici e marcatori dei giorni passati senza esito: chiedi a Claude di aggiornare i risultati.") +
       row('<span class="res r">RINVIATA</span>', "Partita rinviata, annullata o sospesa (dal 27/11): la giocata non conta, né nelle percentuali né nei soldi, come fanno i bookmaker.") +
+      row('<span class="res r">NON CONVOCATO</span> <span class="res r">NON ENTRATO</span>', "Per i <b>marcatori</b> (dal 04/12): non era tra i convocati, oppure era in panchina e non è mai entrato. Non ha giocato, quindi <b>non conta</b>: né preso né perso, come una partita rinviata (di solito il bookmaker rimborsa). NON CONVOCATO compare già con la formazione ufficiale, con la stima a 0%. Chi parte dalla panchina ed entra conta normalmente: <b>✓ SEGNATO</b> se segna, <b>✗ NO</b> se non segna.") +
       row("<b>Storico</b>", "In <b>Storico → PER BOLLINO</b> i marcatori sono divisi in TOP, NON TOP e senza controlli: così si vede se i semafori funzionano.") +
       row("<b>Filtri</b>", "Giorno (calendario), campionati, tipo di giocata e fiducia. Sul telefono si aprono con il pulsante FILTRI."));
 
