@@ -974,6 +974,16 @@ table.gt.msc td.mk.sc b { font-weight: 700; color: #111827; }
 .plgo { font-size: 20px; letter-spacing: .03em; } .plgm { font-weight: 700; font-size: 13px; }
 .plr { padding: 9px 12px; font-size: 12px; }
 @media (max-width: 760px) { .plb { grid-template-columns: minmax(0, 1fr); } .plx { order: -1; } .pli { gap: 10px 18px; } .pli .cq { font-size: 16px; } }
+/* BATISTUTA (05/12/2026): scheda di Pronostici, GG in almeno un tempo (strumenti/batistuta.js) */
+.btc { padding: 10px 12px; border-left: 4px solid #d1d5db; }
+.btc.bt-in { border-left-color: var(--acc); } .btc.bt-W { border-left-color: var(--up); } .btc.bt-L { border-left-color: var(--down); }
+.btg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.btm { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+.btm .lab { margin: 0; font-size: 10px; } .btm b.num { font-size: 16px; } .btm .mut { font-size: 11px; } .btm .lv { align-self: flex-start; margin-top: 2px; }
+.btm.main { border-color: var(--up); background: #f0fdf4; }
+.bti { margin-top: 10px; }
+.bt-in .plx { background: #eef4ff; } .bt-W .plx { background: #ecfdf3; color: #166534; } .bt-L .plx { background: #fef2f2; color: #991b1b; }
+@media (max-width: 760px) { .btg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 <meta name="robots" content="noindex, nofollow">
 <style>[data-act="new-pick"], [data-act="new-idea"] { display: none !important; }</style>
@@ -1656,6 +1666,110 @@ function fileDB() {
 })();
 </script>
 <script>
+/* BATISTUTA (05/12/2026, chiesto dall'utente): scheda di Pronostici accanto a PRONO LIVE.
+   GOL (segnano tutte e due le squadre) in almeno uno dei due tempi. Partite con almeno il 50% (fixtures.bat, scritto da strumenti/batistuta.py):
+   per ognuna le 4 giocate del book (GG 1° tempo, GG 2° tempo, GG in almeno un tempo, GG in tutti e due i tempi) con stima e quota minima,
+   e l'esito in diretta da ESPN (window.APP.live: hh/ha = gol del 1° tempo). La quota vista dall'utente resta nel browser (localStorage "gold.bat").
+   Prova sul passato: 17.334 partite (strumenti/prova_primotempo/bt_gg.py); in prova senza soldi fino al 19/12/2026. */
+(function () {
+  "use strict";
+  const ME = "bat", KEY = "gold.bat", EDGE = 1.05;
+  const MK = [["e", "GG IN ALMENO UN TEMPO", "basta uno dei due tempi"], ["2", "GG 2° TEMPO", "tutte e due nel 2° tempo"], ["1", "GG 1° TEMPO", "tutte e due nel 1° tempo"], ["b", "GG IN TUTTI E DUE I TEMPI", "nel 1° e anche nel 2°"]];
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nf = (n, d) => Number(n).toFixed(d).replace(".", ",");
+  const qmin = (p) => EDGE * 100 / p;
+  const romeFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  const nowRome = () => Date.parse(romeFmt.format(new Date()).replace(" ", "T") + "Z");
+  const kickOf = (x) => (x.date && x.time ? Date.parse(x.date + "T" + x.time + ":00Z") : NaN);
+  const hms = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), p = (n) => String(n).padStart(2, "0"), h = Math.floor(s / 3600); return (h ? h + ":" : "") + p(Math.floor(s / 60) % 60) + ":" + p(s % 60); };
+
+  // esito di ogni giocata: "W" presa, "L" persa, "n" non si sa ancora, null partita non iniziata. r = esito salvato da Claude (fixtures.bat.r)
+  function results(L, r) {
+    if (L && L.state !== "pre") {
+      const g1 = L.hh > 0 && L.ha > 0, g2 = L.ht && L.h - L.hh > 0 && L.a - L.ha > 0, end = L.state === "post";
+      const one = g1 ? "W" : L.ht ? "L" : "n", two = g2 ? "W" : end ? "L" : "n";
+      return { "1": one, "2": two, e: g1 || g2 ? "W" : end ? "L" : "n", b: one === "L" || two === "L" ? "L" : one === "W" && two === "W" ? "W" : "n" };
+    }
+    if (r && "e" in r) return { "1": r["1"] ? "W" : "L", "2": r["2"] ? "W" : "L", e: r.e ? "W" : "L", b: r.b ? "W" : "L" };
+    return null;
+  }
+
+  // ---------- quota vista, solo nel browser ----------
+  let MEM = null;
+  const st = () => { if (!MEM) { try { MEM = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { MEM = {}; } } return MEM; };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st())); } catch (e) { /* navigazione privata */ } };
+  const numOf = (v) => { const n = Number(String(v || "").replace(",", ".")); return n > 1 ? n : 0; };
+
+  // cards: partite del giorno come in Pronostici ({ date, time, comp, fx }); liveOf(card) → risultato live
+  function rows(cards, teamsOf, liveOf) {
+    const out = [];
+    for (const c of cards) {
+      const b = c.fx && c.fx.bat; if (!b || b.e == null) continue;
+      const [home, away] = teamsOf(c), L = liveOf(c);
+      out.push({ id: c.fx.id || c.k, c, b, home, away, L, kick: kickOf(c), rinv: !!(c.fx.rinv || (L && L.rinv) || (b.r && b.r.rinv)), res: results(L, b.r) });
+    }
+    return out.sort((x, y) => y.b.e - x.b.e || x.kick - y.kick);
+  }
+  const count = (R) => ({ n: R.length });
+
+  function card(o, night) {
+    const U = window.APP.ui, LV = window.APP.live, c = o.c, b = o.b, live = o.L && o.L.state !== "pre", u = st()[o.id] || {}, uq = numOf(u.v), left = o.kick - nowRome();
+    const R = o.res, main = R ? R.e : null;
+    const cls = o.rinv ? "off" : main === "W" ? "W" : main === "L" ? "L" : live ? "in" : "pre";
+    let box;
+    if (o.rinv) box = "<b>RINVIATA</b><small>non conta</small>";
+    else if (!R) box = left > 0 ? '<b>INIZIA TRA <span class="num" data-btcd="' + o.kick + '">' + hms(left) + "</span></b><small>gioca prima dell'inizio, se la quota è almeno <b class=\"num\">" + nf(qmin(b.e), 2) + "</b></small>"
+      : left > -3 * 3600000 ? "<b>IN ATTESA DEL FISCHIO D'INIZIO</b><small>aspetto i dati di ESPN</small>" : "<b>ESITO DA CONTROLLARE</b><small>chiedilo a Claude</small>";
+    else if (main === "W") box = "<b>✓ PRESA</b><small>" + (R["1"] === "W" ? "GG già nel 1° tempo" : "GG nel 2° tempo") + "</small>";
+    else if (main === "L") box = "<b>✗ NON PRESA</b><small>mai GG nello stesso tempo</small>";
+    else box = "<b>IN CORSO</b><small>" + (o.L.ht ? "1° tempo senza GG: ora serve il GG nel 2° tempo (gol del 2° tempo " + (o.L.h - o.L.hh) + "-" + (o.L.a - o.L.ha) + ")" : "1° tempo " + o.L.hh + "-" + o.L.ha) + "</small>";
+    const best2 = b["2"] >= b["1"] ? "2° tempo" : "1° tempo";
+    const mk = MK.map(([k, t, s]) => {
+      const p = b[k], tg = R && !o.rinv ? (R[k] === "W" ? LV.tag("W", "✓ PRESA") : R[k] === "L" ? LV.tag("L", "✗ PERSA") : LV.tag("n")) : "";
+      return '<div class="btm' + (k === "e" ? " main" : "") + '"><span class="lab">' + t + '</span><b class="num">' + nf(p, 0) + '%</b><span class="mut">' + s + '</span><span class="mut">quota minima <b class="num">' + nf(qmin(p), 2) + "</b></span>" + tg + "</div>";
+    }).join("");
+    let verd = "";
+    if (uq) verd = '<span class="tag ' + (uq >= qmin(b.e) - 0.004 ? "w" : "l") + '">' + (uq >= qmin(b.e) - 0.004 ? "QUOTA BUONA" : "QUOTA TROPPO BASSA") + '</span> <span class="mut">serviva ' + nf(qmin(b.e), 2) + "</span>";
+    return '<div class="panel btc bt-' + cls + '"><div class="plh"><span class="num"><b>' + esc(c.time || "—") + "</b>" + (night ? ' <span class="mut">notte</span>' : "") + '</span><span class="cpi">' + U.flag(c.comp) + esc(U.tc(c.comp)) + "</span>" +
+      '<span class="plt"><b class="on">' + esc(o.home) + '</b> – <b class="on">' + esc(o.away) + "</b></span>" +
+      (live ? '<span class="pls num"><b>' + esc(LV.scoreTxt(o.L)) + '</b> <span class="mut">(1° t. ' + esc(LV.htTxt(o.L)) + ")</span> " + LV.clockTag(o.L) + "</span>" : R && b.r && b.r.ft ? '<span class="pls num"><b>' + esc(b.r.ft) + '</b> <span class="mut">(1° t. ' + esc(b.r.ht) + ")</span></span>" : "") + "</div>" +
+      '<div class="plb"><div><div class="btg">' + mk + "</div>" +
+      '<div class="pli bti"><div><span class="lab">GOL ATTESI</span><b class="num">' + nf(b.xh, 1) + " + " + nf(b.xa, 1) + '</b><span class="mut">dalle quote del bookmaker</span></div>' +
+      '<div><span class="lab">SE IL BOOK NON HA "ALMENO UN TEMPO"</span><b>meglio GG ' + best2 + "</b></div>" +
+      '<div><label><span class="lab">QUOTA CHE VEDI (ALMENO UN TEMPO)</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-btq="' + esc(o.id) + '" value="' + esc(u.v || "") + '" placeholder="es. 1,95"></label> ' + verd + "</div></div></div>" +
+      '<div class="plx">' + box + "</div></div></div>";
+  }
+  function html(R, day, ready, filt) {
+    if (!R.length) return '<div class="panel"><div class="empty">' + (!ready ? "CARICAMENTO…" : filt ? "Nessuna partita BATISTUTA con questi filtri." : "Nessuna partita BATISTUTA per questo giorno: nessuna arriva al 50% di GG in almeno un tempo.") + "</div></div>" + (ready ? note() : "");
+    const LV = window.APP.live;
+    const seen = R.filter((o) => numOf((st()[o.id] || {}).v)).map((o) => esc(o.home) + "-" + esc(o.away) + " " + nf(numOf(st()[o.id].v), 2));
+    return (LV ? LV.bar() : "") + R.map((o) => card(o, o.c.date !== day)).join("") + (seen.length ? '<div class="panel plr"><b>DA SCRIVERE A CLAUDE:</b> quote BATISTUTA ' + seen.join(" · ") + "</div>" : "") + note();
+  }
+  const note = () => '<div class="note"><b>PROVA SENZA SOLDI fino al 19/12.</b> GG vuol dire che segnano tutte e due le squadre. Qui ci sono le partite con almeno il 50% di GG in almeno un tempo (1° tempo o 2° tempo), dai gol attesi delle quote del bookmaker. ' +
+    "Sul passato (17.334 partite) le migliori sono uscite il 54% delle volte: conviene solo se il bookmaker paga almeno la quota minima. Il 2° tempo è quasi sempre meglio del 1°: si segna di più. GG in tutti e due i tempi esce poco (circa 1 volta su 10 nelle migliori).</div>";
+
+  // ---------- la pagina si ridisegna ogni 30 secondi: la casella che stai scrivendo resta aperta ----------
+  function focus() { const a = document.activeElement; return a && a.dataset && a.dataset.btq ? { k: a.dataset.btq, p: a.selectionStart } : null; }
+  function refocus(f) { if (!f) return; const el = Array.from(document.querySelectorAll("[data-btq]")).find((x) => x.dataset.btq === f.k); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(f.p, f.p); } catch (e) { /* niente */ } } }
+  const redraw = () => { const A = window.APP, a = A.apps[A.active]; if (A.active === "idee" && a && !document.querySelector("#overlay:not([hidden])")) a.render(); };
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!t || !t.dataset || !t.dataset.btq) return;
+    const v = t.value.trim();
+    if (!v) delete st()[t.dataset.btq]; else st()[t.dataset.btq] = { v };
+    save(); redraw();
+  });
+  window.addEventListener("storage", (e) => { if (e.key === KEY) { MEM = null; redraw(); } });
+  setInterval(() => {
+    const L = document.querySelectorAll("[data-btcd]"); if (!L.length || document.hidden) return;
+    const n = nowRome(); let end = false;
+    L.forEach((x) => { const left = Number(x.dataset.btcd) - n; if (left <= 0) end = true; else x.textContent = hms(left); });
+    if (end) redraw();
+  }, 1000);
+
+  window.APP.bat = { rows, count, html, focus, refocus, results, ME };
+})();
+</script>
+<script>
 /* MARCATORI (25/11/2026, chiesta dall'utente): semafori, dettagli e stima di ogni marcatore.
    I numeri li calcola strumenti/marcatori.py (campo chk dei marcatori, ideas). Qui c'è solo il disegno:
    la scheda MARCATORI (tabella, righe, filtri) è nello script "idee", che usa window.APP.marc.
@@ -1867,10 +1981,13 @@ function fileDB() {
     const wait = C.picks.filter((p) => p.hit === null && !p.rinv && p.vday < C.today).length + C.ideas.filter((i) => i.hit === null && !i.rinv && i.vday < C.today).length;
     // PRONO LIVE (03/12/2026): window.APP.plive, strumenti/pronolive.js
     const PL = window.APP.plive, plr = PL ? PL.rows(D.cards.filter((c) => !S.comps.size || S.comps.has(c.comp)), teamsOf, (c) => { const [home, away] = teamsOf(c); return liveOf(c.date, c.time, c.comp, home, away, c.fx); }) : [], pc = PL ? PL.count(plr) : { n: 0 }, pf = PL ? PL.focus() : null;
-    const tabs = '<div class="tabrow"><nav class="tabs" role="tablist">' + [["giocate", "GIOCATE", G.all.length], ["marcatori", "MARCATORI", G.sc.length], ["live", "PRONO LIVE", pc.n], ["partite", "PARTITE", D.cards.length], ["esiti", "DA VERIFICARE", wait]]
+    // BATISTUTA (05/12/2026): window.APP.bat, strumenti/batistuta.js
+    const BT = window.APP.bat, btr = BT ? BT.rows(D.cards.filter((c) => !S.comps.size || S.comps.has(c.comp)), teamsOf, (c) => { const [home, away] = teamsOf(c); return liveOf(c.date, c.time, c.comp, home, away, c.fx); }) : [], bf = BT ? BT.focus() : null;
+    const tabs = '<div class="tabrow"><nav class="tabs" role="tablist">' + [["giocate", "GIOCATE", G.all.length], ["marcatori", "MARCATORI", G.sc.length], ["live", "PRONO LIVE", pc.n], ["bat", "BATISTUTA", btr.length], ["partite", "PARTITE", D.cards.length], ["esiti", "DA VERIFICARE", wait]]
       .map(([t, l, n]) => '<button class="tab" role="tab" type="button" data-act="ptab" data-tab="' + t + '" aria-selected="' + (S.tab === t) + '">' + (t === "live" && pc.go ? '<i class="pldot" title="c\'è una giocata da fare adesso"></i>' : "") + l + (n ? " · " + n : "") + "</button>").join("") + '</nav><button type="button" class="legbtn" data-act="legend" title="Legenda: come si legge questa pagina" aria-label="Legenda">?</button></div>';
-    $("i-body").innerHTML = tabs + (S.tab === "esiti" ? tabResults(C) : S.tab === "partite" ? tabMatches(C, D, G, day) : S.tab === "marcatori" ? tabScorers(C, D, G, day) : S.tab === "live" && PL ? PL.html(plr, day, S.ready.fixtures, S.comps.size > 0) : tabPlays(C, D, G, day));
+    $("i-body").innerHTML = tabs + (S.tab === "esiti" ? tabResults(C) : S.tab === "partite" ? tabMatches(C, D, G, day) : S.tab === "marcatori" ? tabScorers(C, D, G, day) : S.tab === "live" && PL ? PL.html(plr, day, S.ready.fixtures, S.comps.size > 0) : S.tab === "bat" && BT ? BT.html(btr, day, S.ready.fixtures, S.comps.size > 0) : tabPlays(C, D, G, day));
     if (PL) PL.refocus(pf);
+    if (BT) BT.refocus(bf);
     showBanner(); updatePick();
     document.querySelectorAll('#app [data-act="new-idea"], #app [data-act="new-pick"]').forEach((b) => { b.disabled = !(S.db && S.canWrite); });
   }
@@ -3261,7 +3378,7 @@ function fileDB() {
   const sec = (id, title, body) => '<section class="lgs" id="lg-' + id + '"><h4>' + title + "</h4>" + body + "</section>";
 
   function content() {
-    const toc = [["tab", "Tabella"], ["live", "Live"], ["safe", "Bollino SICURO"], ["ck", "I 7 controlli"], ["est", "Stima e quota minima"], ["card", "Scheda partita"], ["news", "Notizie"], ["marc", "Marcatori"], ["plive", "Prono live"], ["tabs", "Altre schede"], ["cons", "Il consiglio e la puntata"], ["prova", "Cosa dicono i numeri"]];
+    const toc = [["tab", "Tabella"], ["live", "Live"], ["safe", "Bollino SICURO"], ["ck", "I 7 controlli"], ["est", "Stima e quota minima"], ["card", "Scheda partita"], ["news", "Notizie"], ["marc", "Marcatori"], ["plive", "Prono live"], ["bat", "Batistuta"], ["tabs", "Altre schede"], ["cons", "Il consiglio e la puntata"], ["prova", "Cosa dicono i numeri"]];
     let h = '<nav class="lgtoc">' + toc.map(([id, t]) => '<button type="button" data-lgto="' + id + '">' + t + "</button>").join("") + "</nav>";
 
     h += sec("tab", "LA TABELLA GIOCATE · una riga per ogni giocata",
@@ -3344,6 +3461,16 @@ function fileDB() {
       row("<b>Cosa dicono i numeri</b>", "Prova su 17.027 partite con le quote. Squadra ancora a 0 al 15°: segna prima dell'intervallo <b>68 volte su 100</b> con almeno 2,6 gol attesi, <b>57 su 100</b> con 2,3-2,6 (al 20° 62 e 53, al 30° 46 e 40). Al 15° la squadra è ancora a 0 in circa 7 partite su 10. La prova è su partite di campionato; le coppe non c'erano. L'abitudine di “segnare sempre tardi” non esiste.") +
       row("<b>NOTIFICA AL 15°</b>", "Dal 04/12 Claude ti manda una notifica sul telefono quando una squadra della lista è ancora a 0 al 15°, con la giocata e la quota minima. Arriva solo se la sessione di Claude è aperta sul computer, come per le formazioni ufficiali.") +
       row("⚠", "Le quote live del passato non esistono, quindi non sappiamo ancora se conviene: <b>prova senza soldi fino al 17/12</b>. ESPN può essere in ritardo di circa un minuto: controlla sempre il risultato sul bookmaker."));
+
+    h += sec("bat", "LA SCHEDA BATISTUTA · GG in almeno un tempo, dal 05/12",
+      row("<b>Cosa vuol dire</b>", "GG = segnano <b>tutte e due</b> le squadre. Qui contano i tempi: <b>GG IN ALMENO UN TEMPO</b> è presa se segnano tutte e due nel 1° tempo, oppure tutte e due nel 2° tempo. Esempio: 1-1 nel 1° tempo = presa; 1-0 nel 1° tempo e 0-1 nel 2° (finale 1-1) = persa.") +
+      row("<b>Quali partite</b>", "Quelle con almeno il <b>50%</b> di GG in almeno un tempo, calcolato dai gol attesi delle due squadre (dalle quote del bookmaker). Sono in ordine: prima la più probabile.") +
+      row("<b>Le 4 giocate</b>", "Per ogni partita: <b>GG IN ALMENO UN TEMPO</b> (riquadro verde, la giocata principale), <b>GG 2° TEMPO</b>, <b>GG 1° TEMPO</b> e <b>GG IN TUTTI E DUE I TEMPI</b> (1° e anche 2°), ognuna con la stima e la <b>quota minima</b> (quota alla pari + 5%). Giocala solo se il bookmaker paga almeno quella.") +
+      row("<b>SE IL BOOK NON HA “ALMENO UN TEMPO”</b>", "Ti dice quale tempo è meglio: quasi sempre il <b>2° tempo</b>, perché si segna di più (55 gol su 100).") +
+      row('<span class="res w">✓ PRESA</span> <span class="res l">✗ PERSA</span>', "Dal live di ESPN: il 1° tempo si decide all'intervallo, il 2° tempo e “almeno un tempo” alla fine (o appena c'è GG). Dopo la partita Claude salva l'esito.") +
+      row("<b>QUOTA CHE VEDI</b>", "Scrivi la quota di GG in almeno un tempo del tuo bookmaker. Resta solo su quel telefono o computer: poi scrivila a Claude in chat (anche quella del 1° o 2° tempo, se giochi quella).") +
+      row("<b>Cosa dicono i numeri</b>", "Prova su 17.334 partite di 3 stagioni: in una partita qualsiasi GG 1° tempo 20%, GG 2° tempo 27%, almeno un tempo 41%, tutti e due i tempi 5,5%. Nelle migliori 5%: almeno un tempo <b>54%</b> (quota alla pari 1,86), 2° tempo 34%, 1° tempo 28%, tutti e due 9%. La stima torna con quello che è successo (51% detto, 50,5% uscito).") +
+      row("⚠", "Le quote vere di queste giocate non le abbiamo sul passato: <b>prova senza soldi fino al 19/12</b>. Anche nelle partite migliori esce circa 1 volta su 2."));
 
     h += sec("tabs", "LE ALTRE SCHEDE E LA COLONNA DEI FILTRI",
       row("<b>PARTITE</b>", "Una riga per ogni partita del giorno (anche senza pronostici), con la stima 1-X-2, le giocate e il risultato.") +
