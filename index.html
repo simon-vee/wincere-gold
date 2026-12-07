@@ -769,6 +769,7 @@ table.stab tr.lvrow .lv { font-size: 10px; padding: 2px 6px; }
 .cv.sm { font-size: 9.5px; padding: 1px 6px; border-radius: 4px; vertical-align: middle; }
 .cv-go { background: #15803d; color: #fff; }
 .cv-small { background: #fdf2e1; color: #b45309; border: 1px solid #f5c98b; }
+.cv-bol { background: #eef0f3; color: #4b5563; border: 1px solid #d5d9e0; }   /* SOLO BOLLETTA (07/12/2026) */
 .cv-no { background: #fcebeb; color: var(--down); }
 .cv-na { background: #eef0f3; color: var(--muted); }
 .cbox { border: 1px solid #c9d6f5; background: #f6f8fe; border-radius: 8px; padding: 9px 11px; display: grid; gap: 6px; max-width: 980px; }
@@ -3000,14 +3001,16 @@ function fileDB() {
   // salvata dai controlli (chk.qbook), se no a quella stimata (chk.qest). Le quote sotto 1,01 non si possono giocare: escluse.
   const qOf = (o) => { const c = o.chk || {}, q = Number(o.odds) || Number(c.qbook) || Number(c.qest) || 0; return q >= 1.01 ? q : 0; };
   const realQ = (o) => !!(Number(o.odds) || Number((o.chk || {}).qbook));
-  function money(list) {
-    const l = list.filter((o) => isP(o) && o.hit !== null && qOf(o)), ok = l.filter((o) => o.hit).length;
+  // SOLO BOLLETTA (dal 07/12/2026, chiesto dall'utente): le quote sotto 1,10 non si giocano da sole, quindi restano fuori dall'utile
+  const SOLO = 1.10, soloOf = (o) => qOf(o) && qOf(o) < SOLO;
+  function money(list, solo) {
+    const l = list.filter((o) => isP(o) && o.hit !== null && qOf(o) && (solo ? qOf(o) < SOLO : qOf(o) >= SOLO)), ok = l.filter((o) => o.hit).length;
     return { n: l.length, ok, net: l.reduce((s, o) => s + (o.hit ? qOf(o) - 1 : -1), 0), avg: l.length ? l.reduce((s, o) => s + qOf(o), 0) / l.length : 0, real: l.filter(realQ).length };
   }
   const eur = (x) => (x > 0.004 ? "+" : x < -0.004 ? "−" : "") + nf.format(Math.abs(x)) + " €";
   function moneyBox(F) {
-    const done = F.filter((o) => isP(o) && o.hit !== null), m = money(F), out = done.length - m.n;
-    const head = '<div class="panel hmoney"><div class="ph"><span>SE AVESSI GIOCATO</span><span class="r mut">1 € su ogni pronostico finito</span></div>';
+    const done = F.filter((o) => isP(o) && o.hit !== null), m = money(F), sb = money(F, true), out = done.length - m.n - sb.n;
+    const head = '<div class="panel hmoney"><div class="ph"><span>SE AVESSI GIOCATO</span><span class="r mut">1 € su ogni pronostico finito con quota da 1,10 in su</span></div>';
     if (!m.n) return head + '<div class="empty">Nessun pronostico finito con una quota, con questi filtri. Le quote si salvano dal 23/11.</div></div>';
     const rate = m.ok / m.n, need = 1 / m.avg, sk = (l, v, cls, n) => '<div class="bsk' + (cls ? " " + cls : "") + '"><span class="l">' + l + '</span><span class="v num">' + v + '</span>' + (n ? '<span class="n">' + n + "</span>" : "") + "</div>";
     const cls = m.net > 0.004 ? "up" : m.net < -0.004 ? "down" : "";
@@ -3020,6 +3023,7 @@ function fileDB() {
       sk("UTILE", eur(m.net), cls, "rendimento " + (m.net >= 0 ? "+" : "−") + pctF.format(Math.abs(m.net / m.n))) + "</div>" +
       '<div class="bjud"><span>' + (rate >= need ? "Hai preso il <b>" + pct(rate) + "</b>: più del " + pct(need) + " che serve con queste quote. <b>Il metodo sta guadagnando.</b>"
         : "Hai preso il <b>" + pct(rate) + "</b>, ma con una quota media di " + nf.format(m.avg) + " per non perdere serviva il <b>" + pct(need) + "</b>. <b>Indovinare tanto non basta: le quote sono troppo basse.</b>") + "</span></div>" +
+      (sb.n ? '<div class="hint hnote"><span class="cv cv-bol sm">SOLO BOLLETTA</span> ' + sb.n + (sb.n === 1 ? " pronostico" : " pronostici") + " con quota sotto 1,10 (dal 07/12 non si giocano da soli): presi " + sb.ok + " su " + sb.n + ", ma giocati da soli avrebbero fatto <b>" + eur(sb.net) + "</b>. Per questo sono fuori dal conto qui sopra.</div>" : "") +
       '<div class="hint hnote">Quota usata: quella scritta, se no quella del bookmaker, se no quella stimata (~). Contano solo i pronostici, non i marcatori.' +
       (out ? " Esclusi " + out + (out === 1 ? " pronostico finito" : " pronostici finiti") + " senza quota (di prima del 23/11) o con quota sotto 1,01." : "") + "</div></div>";
   }
@@ -3097,9 +3101,9 @@ function fileDB() {
     const tr = (name, r, cls) => "<tr" + (cls ? ' class="' + cls + '"' : "") + '><td class="l">' + name + "</td>" + cnt(r.p) + rt(r.p, 0.65, 0.5) + est(r.p) + mo(r.m) + cnt(r.i) + rt(r.i, 0.4, 0.2) + est(r.i) + "</tr>";
     const all = { p: agg(F.filter(isP)), i: agg(F.filter(isI)), m: money(F) };
     return '<div class="panel"><div class="ph hph"><span>RIEPILOGO</span><span class="r">' + seg("hgroup", S.group, GROUPS) + "</span></div>" +
-      '<div class="scroll"><table class="stab hsum"><thead><tr><th class="l"></th><th>PRONOSTICI PRESI</th><th>%</th><th title="probabilità media stimata da Claude">STIMA</th><th title="se avessi giocato 1 € su ogni pronostico con quota">UTILE 1 €</th><th>MARCATORI A SEGNO</th><th>%</th><th title="probabilità media stimata da Claude">STIMA</th></tr></thead><tbody>' +
+      '<div class="scroll"><table class="stab hsum"><thead><tr><th class="l"></th><th>PRONOSTICI PRESI</th><th>%</th><th title="probabilità media stimata da Claude">STIMA</th><th title="se avessi giocato 1 € su ogni pronostico con quota da 1,10 in su">UTILE 1 €</th><th>MARCATORI A SEGNO</th><th>%</th><th title="probabilità media stimata da Claude">STIMA</th></tr></thead><tbody>' +
       (rows.length ? rows.map((r) => tr(label(r.kk), r)).join("") + (rows.length > 1 ? tr("TOTALE", all, "tot") : "") : '<tr><td class="l mut" colspan="8">Nessun dato con questi filtri.</td></tr>') +
-      '</tbody></table></div><div class="hint hnote">STIMA = probabilità media che Claude aveva dato. Se la % reale è più alta, le stime erano prudenti; se è più bassa, erano troppo ottimiste. UTILE 1 € = quanto avresti vinto o perso giocando 1 € su ogni pronostico con quota.</div></div>';
+      '</tbody></table></div><div class="hint hnote">STIMA = probabilità media che Claude aveva dato. Se la % reale è più alta, le stime erano prudenti; se è più bassa, erano troppo ottimiste. UTILE 1 € = quanto avresti vinto o perso giocando 1 € su ogni pronostico con quota da 1,10 in su (sotto è SOLO BOLLETTA).</div></div>';
   }
   // TUTTE LE GIOCATE: una riga per giocata, divise per giorno (dal più recente); tocca una riga per il motivo
   const confLow = (c) => (confTxt[c] ? confTxt[c].charAt(0) + confTxt[c].slice(1).toLowerCase() : "—");
@@ -3492,6 +3496,7 @@ function fileDB() {
       row('<span class="cv cv-small">GIOCA PICCOLO</span>', "Stima almeno 70%, nessun ✗ e la quota conviene, ma non è SICURO: solo da sola (singola) e con una puntata piccola.") +
       row('<span class="cv cv-no">NON GIOCARE</span>', "C'è un ✗, oppure la stima è troppo bassa, oppure la <b>quota è troppo bassa</b>. Il motivo è scritto accanto.") +
       row('<span class="cv cv-go sm">GIOCA</span> <span class="cv cv-small sm">PICCOLO</span> <span class="cv cv-no sm">NO</span>', "La versione piccola del verdetto, accanto alla giocata nella tabella. Sparisce quando la partita è iniziata.") +
+      row('<span class="cv cv-bol sm">SOLO BOLLETTA</span>', "Quota sotto 1,10 (dal 07/12): esce quasi sempre ma paga troppo poco, quindi <b>da sola non conviene</b> e la puntata consigliata è 0 €. Usala solo dentro una bolletta. L'etichetta resta anche dopo la partita. Nello Storico, <b>SE AVESSI GIOCATO</b> e UTILE 1 € contano solo le quote da 1,10 in su; le SOLO BOLLETTA hanno una riga a parte. Esempio: il 06/12 10 pronostici su 11 presi, ma con quote da 1,01 a 1,10 si perdeva lo stesso.") +
       row("<b>serve 1,23</b>", "La quota che serve perché la giocata convenga: la quota minima (100 diviso la stima) più un margine di sicurezza del 3%, e mai meno della <b>tua quota minima</b>. Sotto questa quota, alla lunga, si perde.") +
       row("<b>quota ~1,12</b>", "Con la <b>~</b> è la <b>quota probabile</b>: il bookmaker su ESPN dà solo 1X2 e Over/Under, quindi per le altre giocate la quota è ricavata dalle sue. Esempio: l'Over 0,5 2T esce spesso ma si paga circa 1,12-1,15, sotto la quota che serve: NON GIOCARE.") +
       row("<b>QUOTA</b>", "Nella riga aperta scrivi la quota vera del tuo bookmaker: la pagina ricalcola subito verdetto e puntata. La tua quota vale più di quella probabile.") +
@@ -3707,10 +3712,11 @@ function fileDB() {
    Quota: quella scritta dall'utente, se no quella vera del bookmaker (1X2, Over/Under), se no la QUOTA PROBABILE
    ricavata dalle quote del bookmaker (controlli.py, margine 8%).
    Conviene solo se la quota è almeno: quota minima (100/stima) + 3% di margine, e almeno la quota minima personale (di partenza 1,20).
-   Puntata: un quarto del metodo di Kelly, al massimo 5% della cassa (GIOCA) o 2% (GIOCA PICCOLO); limite del giorno 10%. */
+   Puntata: un quarto del metodo di Kelly, al massimo 5% della cassa (GIOCA) o 2% (GIOCA PICCOLO); limite del giorno 10%.
+   SOLO BOLLETTA (dal 07/12/2026, chiesto dall'utente): quota sotto 1,10 = da sola non conviene, si usa solo in bolletta (puntata 0). */
 (function () {
   const ME = "consiglio", KEY = "gold.cassa";
-  const MAX_GO = 0.05, MAX_SMALL = 0.02, MAX_DAY = 0.10, EDGE = 1.03, MY_MIN = 1.20;
+  const MAX_GO = 0.05, MAX_SMALL = 0.02, MAX_DAY = 0.10, EDGE = 1.03, MY_MIN = 1.20, SOLO = 1.10;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const nf = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const q2 = (n) => nf.format(Math.round(Number(n) * 100) / 100);
@@ -3763,6 +3769,7 @@ function fileDB() {
     if (o.est === null) return { k: "na", t: "NESSUN CONSIGLIO", why: "Per questo pronostico non c'è la lista dei controlli." };
     if (o.no > 0) return { k: "no", t: "NON GIOCARE", why: "Almeno un controllo è contro (✗)." };
     if (o.est < 65) return { k: "no", t: "NON GIOCARE", why: "La stima combinata è troppo bassa (" + o.est + "%)." };
+    if (q && q < SOLO) return { k: "bol", t: "SOLO BOLLETTA", why: "Quota " + (Q.src === "stima" ? "~" : "") + q2(q) + ": esce spesso ma paga troppo poco, da sola non conviene. Usala solo dentro una bolletta.", low: true };
     if (q && q < myMin()) return { k: "no", t: "NON GIOCARE", why: "Quota troppo bassa per te: " + qtxt(Q) + ", sotto la tua quota minima " + q2(myMin()) + "." + tail, low: true };
     if (q && q < n) return { k: "no", t: "NON GIOCARE", why: "Quota troppo bassa: " + qtxt(Q) + ", ne serve almeno " + q2(n) + ". Alla lunga si perde." + tail, low: true };
     if (o.safe) return { k: "go", t: "GIOCA", why: "Ha il bollino SICURO" + (q ? " e la quota conviene (" + qtxt(Q) + ")." + tail : ": gioca solo se la quota è almeno " + q2(n) + ".") };
@@ -3781,7 +3788,7 @@ function fileDB() {
     if (e < 0.5) e = 0.5;
     return { eur: e, pct: e / C, f, cut: k < 1 };
   }
-  const vtag = (v, small) => '<span class="cv cv-' + v.k + (small ? " sm" : "") + '">' + (small ? { go: "GIOCA", small: "PICCOLO", no: "NO", na: "—" }[v.k] : v.t) + "</span>";
+  const vtag = (v, small) => '<span class="cv cv-' + v.k + (small ? " sm" : "") + '">' + (small ? { go: "GIOCA", small: "PICCOLO", no: "NO", na: "—", bol: "SOLO BOLLETTA" }[v.k] : v.t) + "</span>";
   // DA GIOCARE: la più probabile tra le giocate provate che convengono
   function play(fx) {
     const a = fx && fx.adv; if (!a || !Array.isArray(a.c)) return null;
@@ -3793,7 +3800,8 @@ function fileDB() {
   // piccola etichetta per la tabella GIOCATE
   function tag(x) {
     if (!x || !x.chk || x.rinv) return "";  // rinv = partita rinviata (dal 27/11/2026): niente consiglio
-    const o = fromPick(x);
+    const o = fromPick(x), q = quoteOf(o);
+    if (q && q < SOLO) return ' <span class="cv cv-bol sm">SOLO BOLLETTA</span>';  // resta anche a partita iniziata
     if (started(o) || x.hit === true || x.hit === false) return "";
     return " " + vtag(verdict(o), true);
   }
@@ -3812,6 +3820,7 @@ function fileDB() {
     let how = "";
     if (v.k === "go") how = "Da sola (singola) è la scelta più sicura. Al massimo in doppia con un altro GIOCA (vedi MULTIPLA in alto).";
     else if (v.k === "small") how = "Solo da sola (singola), con una puntata piccola. Non metterla in multipla.";
+    else if (v.k === "bol") how = "Non giocarla da sola: anche vincendo quasi sempre, alla lunga non guadagni. Mettila in una bolletta insieme ad altre partite (sezione LA BOLLETTA).";
     else if (v.k === "no") {
       const P = fx ? play(fx) : null;
       how = P && P.c.m !== o.m ? "Lasciala stare. Per questa partita conviene di più <b>" + esc(P.c.m) + "</b> (stima " + P.c.est + "%, " + esc(qtxt(quote(P.o))) + ")." : "Lasciala stare." + (fx && fx.adv ? " Per questa partita nessuna giocata conviene: <b>salta la partita</b>." : "");
@@ -3873,7 +3882,7 @@ function fileDB() {
       '<span class="mut">sotto questa quota non ti consiglio niente · cassa e quote restano solo su questo dispositivo</span></span></div>';
     if (open.length) {
       h += '<div class="cbr"><span class="cbk">OGGI</span><span>' + plan.filter((p) => p.v.k === "go").length + ' <span class="cv cv-go sm">GIOCA</span> · ' + plan.filter((p) => p.v.k === "small").length + ' <span class="cv cv-small sm">PICCOLO</span> · ' +
-        plan.filter((p) => p.v.k === "no").length + ' <span class="cv cv-no sm">NO</span>' + (C ? " · puntate consigliate <b>" + eur(tot) + "</b> su un massimo di " + eur(lim) + " al giorno (10%)" + (cut ? ' <span class="tag o">RIDOTTE PER RESTARE NEL 10%</span>' : "") : "") +
+        plan.filter((p) => p.v.k === "no").length + ' <span class="cv cv-no sm">NO</span>' + (plan.some((p) => p.v.k === "bol") ? " · " + plan.filter((p) => p.v.k === "bol").length + ' <span class="cv cv-bol sm">SOLO BOLLETTA</span>' : "") + (C ? " · puntate consigliate <b>" + eur(tot) + "</b> su un massimo di " + eur(lim) + " al giorno (10%)" + (cut ? ' <span class="tag o">RIDOTTE PER RESTARE NEL 10%</span>' : "") : "") +
         (plan.some((p) => p.v.low) ? ' <span class="mut">· alcune sono NO solo per la quota troppo bassa: apri la riga per vedere cosa conviene in quella partita</span>' : "") + "</span></div>";
     }
     const go = plan.filter((p) => p.v.k === "go").map((p) => p.o).sort((a, b) => b.est - a.est);
@@ -3898,7 +3907,7 @@ function fileDB() {
   });
   window.addEventListener("storage", (e) => { if (e.key === KEY) { MEM = null; rerender(); } });
   window.APP = window.APP || {};
-  window.APP.consiglio = { ME, tag, box, bar, advSect, verdict, stake, fromPick, needOf, play };
+  window.APP.consiglio = { ME, SOLO, tag, box, bar, advSect, verdict, stake, fromPick, needOf, play };
 })();
 </script>
 <script>
