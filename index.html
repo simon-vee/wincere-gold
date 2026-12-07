@@ -983,6 +983,7 @@ table.gt.msc td.mk.sc b { font-weight: 700; color: #111827; }
 .btm .lab { margin: 0; font-size: 10px; } .btm b.num { font-size: 16px; } .btm .mut { font-size: 11px; } .btm .lv { align-self: flex-start; margin-top: 2px; }
 .btm.main { border-color: var(--up); background: #f0fdf4; }
 .bti { margin-top: 10px; }
+.btc.bt-go { border-left-color: var(--up); } .bt-go .plx { background: #15803d; color: #fff; } .bt-go .plx small { color: #fff; }   /* ALL'INTERVALLO (07/12/2026) */
 .bt-in .plx { background: #eef4ff; } .bt-W .plx { background: #ecfdf3; color: #166534; } .bt-L .plx { background: #fef2f2; color: #991b1b; }
 @media (max-width: 760px) { .btg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
@@ -1677,7 +1678,9 @@ function fileDB() {
    GOL (segnano tutte e due le squadre) in almeno uno dei due tempi. Partite con almeno il 50% (fixtures.bat, scritto da strumenti/batistuta.py):
    per ognuna le 4 giocate del book (GG 1° tempo, GG 2° tempo, GG in almeno un tempo, GG in tutti e due i tempi) con stima e quota minima,
    e l'esito in diretta da ESPN (window.APP.live: hh/ha = gol del 1° tempo). La quota vista dall'utente resta nel browser (localStorage "gold.bat").
-   Prova sul passato: 17.334 partite (strumenti/prova_primotempo/bt_gg.py); in prova senza soldi fino al 19/12/2026. */
+   Prova sul passato: 17.334 partite (strumenti/prova_primotempo/bt_gg.py); in prova senza soldi fino al 19/12/2026.
+   ALL'INTERVALLO (07/12/2026, chiesto dall'utente): se il 1° tempo finisce senza GG, dall'intervallo al 50' la scheda dice GIOCA GG 2° TEMPO con la quota minima
+   (stima del 2° tempo invariata: prova strumenti/prova_primotempo/bt_gg_ht.py, 743 partite in lista senza GG nel 1° tempo, stima 35,4% uscito 35,4%). */
 (function () {
   "use strict";
   const ME = "bat", KEY = "gold.bat", EDGE = 1.05;
@@ -1722,13 +1725,16 @@ function fileDB() {
   function card(o, night) {
     const U = window.APP.ui, LV = window.APP.live, c = o.c, b = o.b, live = o.L && o.L.state !== "pre", u = st()[o.id] || {}, uq = numOf(u.v), left = o.kick - nowRome();
     const R = o.res, main = R ? R.e : null;
-    const cls = o.rinv ? "off" : main === "W" ? "W" : main === "L" ? "L" : live ? "in" : "pre";
+    const mn = live ? (o.L.clock === "INT." ? 45 : parseInt(o.L.clock, 10)) : NaN;
+    const half = !o.rinv && R && main === "n" && o.L && o.L.ht && o.L.state === "in" && mn <= 50 && R["1"] === "L";   // ALL'INTERVALLO: 1° tempo senza GG
+    const cls = o.rinv ? "off" : main === "W" ? "W" : main === "L" ? "L" : half ? "go" : live ? "in" : "pre";
     let box;
     if (o.rinv) box = "<b>RINVIATA</b><small>non conta</small>";
     else if (!R) box = left > 0 ? '<b>INIZIA TRA <span class="num" data-btcd="' + o.kick + '">' + hms(left) + "</span></b><small>gioca prima dell'inizio, se la quota è almeno <b class=\"num\">" + nf(qmin(b.e), 2) + "</b></small>"
       : left > -3 * 3600000 ? "<b>IN ATTESA DEL FISCHIO D'INIZIO</b><small>aspetto i dati di ESPN</small>" : "<b>ESITO DA CONTROLLARE</b><small>chiedilo a Claude</small>";
     else if (main === "W") box = "<b>✓ PRESA</b><small>" + (R["1"] === "W" ? "GG già nel 1° tempo" : "GG nel 2° tempo") + "</small>";
     else if (main === "L") box = "<b>✗ NON PRESA</b><small>mai GG nello stesso tempo</small>";
+    else if (half) box = "<b>ALL'INTERVALLO: GIOCA GG 2° TEMPO</b><small>1° tempo senza GG: gioca \"GG 2° tempo\" solo se la quota è almeno <b class=\"num\">" + nf(qmin(b["2"]), 2) + "</b> (stima " + nf(b["2"], 0) + "%) · vale fino al 50'</small>";
     else box = "<b>IN CORSO</b><small>" + (o.L.ht ? "1° tempo senza GG: ora serve il GG nel 2° tempo (gol del 2° tempo " + (o.L.h - o.L.hh) + "-" + (o.L.a - o.L.ha) + ")" : "1° tempo " + o.L.hh + "-" + o.L.ha) + "</small>";
     const best2 = b["2"] >= b["1"] ? "2° tempo" : "1° tempo";
     const mk = MK.map(([k, t, s]) => {
@@ -1743,26 +1749,29 @@ function fileDB() {
       '<div class="plb"><div><div class="btg">' + mk + "</div>" +
       '<div class="pli bti"><div><span class="lab">GOL ATTESI</span><b class="num">' + nf(b.xh, 1) + " + " + nf(b.xa, 1) + '</b><span class="mut">dalle quote del bookmaker</span></div>' +
       '<div><span class="lab">SE IL BOOK NON HA "ALMENO UN TEMPO"</span><b>meglio GG ' + best2 + "</b></div>" +
-      '<div><label><span class="lab">QUOTA CHE VEDI (ALMENO UN TEMPO)</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-btq="' + esc(o.id) + '" value="' + esc(u.v || "") + '" placeholder="es. 1,95"></label> ' + verd + "</div></div></div>" +
+      '<div><label><span class="lab">QUOTA CHE VEDI (ALMENO UN TEMPO)</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-btq="' + esc(o.id) + '" value="' + esc(u.v || "") + '" placeholder="es. 1,95"></label> ' + verd + "</div>" +
+      (half || numOf(u.i) ? '<div><label><span class="lab">QUOTA GG 2° TEMPO ALL\'INTERVALLO</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-btq="' + esc(o.id) + '" data-bti="1" value="' + esc(u.i || "") + '" placeholder="es. 3,10"></label> ' +
+        (numOf(u.i) ? '<span class="tag ' + (numOf(u.i) >= qmin(b["2"]) - 0.004 ? "w" : "l") + '">' + (numOf(u.i) >= qmin(b["2"]) - 0.004 ? "QUOTA BUONA" : "QUOTA TROPPO BASSA") + '</span> <span class="mut">serviva ' + nf(qmin(b["2"]), 2) + "</span>" : "") + "</div>" : "") + "</div></div>" +
       '<div class="plx">' + box + "</div></div></div>";
   }
   function html(R, day, ready, filt) {
     if (!R.length) return '<div class="panel"><div class="empty">' + (!ready ? "CARICAMENTO…" : filt ? "Nessuna partita BATISTUTA con questi filtri." : "Nessuna partita BATISTUTA per questo giorno: nessuna arriva al 50% di GG in almeno un tempo.") + "</div></div>" + (ready ? note() : "");
     const LV = window.APP.live;
-    const seen = R.filter((o) => numOf((st()[o.id] || {}).v)).map((o) => esc(o.home) + "-" + esc(o.away) + " " + nf(numOf(st()[o.id].v), 2));
+    const seen = R.filter((o) => numOf((st()[o.id] || {}).v) || numOf((st()[o.id] || {}).i)).map((o) => esc(o.home) + "-" + esc(o.away) + (numOf(st()[o.id].v) ? " " + nf(numOf(st()[o.id].v), 2) : "") + (numOf(st()[o.id].i) ? " · GG 2° tempo all'intervallo " + nf(numOf(st()[o.id].i), 2) : ""));
     return (LV ? LV.bar() : "") + R.map((o) => card(o, o.c.date !== day)).join("") + (seen.length ? '<div class="panel plr"><b>DA SCRIVERE A CLAUDE:</b> quote BATISTUTA ' + seen.join(" · ") + "</div>" : "") + note();
   }
   const note = () => '<div class="note"><b>PROVA SENZA SOLDI fino al 19/12.</b> GG vuol dire che segnano tutte e due le squadre. Qui ci sono le partite con almeno il 50% di GG in almeno un tempo (1° tempo o 2° tempo), dai gol attesi delle quote del bookmaker. ' +
     "Sul passato (17.334 partite) le migliori sono uscite il 54% delle volte: conviene solo se il bookmaker paga almeno la quota minima. Il 2° tempo è quasi sempre meglio del 1°: si segna di più. GG in tutti e due i tempi esce poco (circa 1 volta su 10 nelle migliori).</div>";
 
   // ---------- la pagina si ridisegna ogni 30 secondi: la casella che stai scrivendo resta aperta ----------
-  function focus() { const a = document.activeElement; return a && a.dataset && a.dataset.btq ? { k: a.dataset.btq, p: a.selectionStart } : null; }
-  function refocus(f) { if (!f) return; const el = Array.from(document.querySelectorAll("[data-btq]")).find((x) => x.dataset.btq === f.k); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(f.p, f.p); } catch (e) { /* niente */ } } }
+  function focus() { const a = document.activeElement; return a && a.dataset && a.dataset.btq ? { k: a.dataset.btq, i: !!a.dataset.bti, p: a.selectionStart } : null; }
+  function refocus(f) { if (!f) return; const el = Array.from(document.querySelectorAll("[data-btq]")).find((x) => x.dataset.btq === f.k && !!x.dataset.bti === f.i); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(f.p, f.p); } catch (e) { /* niente */ } } }
   const redraw = () => { const A = window.APP, a = A.apps[A.active]; if (A.active === "idee" && a && !document.querySelector("#overlay:not([hidden])")) a.render(); };
   document.addEventListener("input", (e) => {
     const t = e.target; if (!t || !t.dataset || !t.dataset.btq) return;
-    const v = t.value.trim();
-    if (!v) delete st()[t.dataset.btq]; else st()[t.dataset.btq] = { v };
+    const v = t.value.trim(), k = t.dataset.bti ? "i" : "v", o = Object.assign({}, st()[t.dataset.btq]);
+    if (v) o[k] = v; else delete o[k];
+    if (o.v || o.i) st()[t.dataset.btq] = o; else delete st()[t.dataset.btq];
     save(); redraw();
   });
   window.addEventListener("storage", (e) => { if (e.key === KEY) { MEM = null; redraw(); } });
@@ -3479,6 +3488,7 @@ function fileDB() {
       row("<b>Le 4 giocate</b>", "Per ogni partita: <b>GG IN ALMENO UN TEMPO</b> (riquadro verde, la giocata principale), <b>GG 2° TEMPO</b>, <b>GG 1° TEMPO</b> e <b>GG IN TUTTI E DUE I TEMPI</b> (1° e anche 2°), ognuna con la stima e la <b>quota minima</b> (quota alla pari + 5%). Giocala solo se il bookmaker paga almeno quella.") +
       row("<b>SE IL BOOK NON HA “ALMENO UN TEMPO”</b>", "Ti dice quale tempo è meglio: quasi sempre il <b>2° tempo</b>, perché si segna di più (55 gol su 100).") +
       row('<span class="res w">✓ PRESA</span> <span class="res l">✗ PERSA</span>', "Dal live di ESPN: il 1° tempo si decide all'intervallo, il 2° tempo e “almeno un tempo” alla fine (o appena c'è GG). Dopo la partita Claude salva l'esito.") +
+      row('<span class="pill" style="background:#15803d;color:#fff;padding:1px 6px;border-radius:4px">ALL\'INTERVALLO: GIOCA GG 2° TEMPO</span>', "Dal 07/12. Se il 1° tempo finisce <b>senza GG</b>, l'unica strada è il GG nel 2° tempo e il bookmaker alza la quota. Dall'intervallo al 50' la scheda diventa verde e dice la <b>quota minima</b> del GG 2° tempo; Claude ti manda anche una <b>notifica</b> all'intervallo (solo con la sessione aperta). Prova su 17.334 partite: delle partite in lista, 3 su 4 arrivano all'intervallo senza GG; poi il GG 2° tempo esce il <b>35%</b>, come diceva la stima di prima della partita, qualunque sia il risultato del 1° tempo (quota alla pari circa 2,85). Scrivi la quota che vedi nella casella QUOTA GG 2° TEMPO ALL'INTERVALLO.") +
       row("<b>QUOTA CHE VEDI</b>", "Scrivi la quota di GG in almeno un tempo del tuo bookmaker. Resta solo su quel telefono o computer: poi scrivila a Claude in chat (anche quella del 1° o 2° tempo, se giochi quella).") +
       row("<b>Cosa dicono i numeri</b>", "Prova su 17.334 partite di 3 stagioni: in una partita qualsiasi GG 1° tempo 20%, GG 2° tempo 27%, almeno un tempo 41%, tutti e due i tempi 5,5%. Nelle migliori 5%: almeno un tempo <b>54%</b> (quota alla pari 1,86), 2° tempo 34%, 1° tempo 28%, tutti e due 9%. La stima torna con quello che è successo (51% detto, 50,5% uscito).") +
       row("⚠", "Le quote vere di queste giocate non le abbiamo sul passato: <b>prova senza soldi fino al 19/12</b>. Anche nelle partite migliori esce circa 1 volta su 2."));
