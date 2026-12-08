@@ -1811,6 +1811,10 @@ function fileDB() {
   const tile = (l, v, n) => '<div class="bsk"><span class="l">' + l + '</span><span class="v num">' + v + "</span>" + (n ? '<span class="n">' + n + "</span>" : "") + "</div>";
   const ST = { T: ["TIT", "titolare", "w"], E: ["ENT", "entrato dalla panchina", "p"], P: ["PAN", "in panchina, non è entrato", "l"], "-": ["—", "non convocato", "l"] };
 
+  const it = (n, a, b) => n + " " + (n === 1 ? a : b);
+  const dopTxt = (dp) => it(dp.g2, "doppietta", "doppiette") + " e " + it(dp.g3, "tripletta (o più)", "triplette (o più)") + " in " + it(dp.n, "partita", "partite") + " dal " + esc(dp.from) +
+    " (dati ESPN)" + (dp.l && dp.l.length ? "; l'ultima il " + esc(dp.l[0].d) + " contro " + esc(dp.l[0].on) + "." : ".");
+
   function details(c) {
     const d = c.d || {}, s = d.st || {}, out = [];
     if (s.n) {
@@ -1835,6 +1839,10 @@ function fileDB() {
       h.n ? '<div class="nwl"><div><span><b>' + h.g + " gol</b> in " + h.n + (h.n === 1 ? " partita" : " partite") + " · a segno in " + h.sc + "</span></div>" +
         (h.l || []).map((x) => '<div><span class="num">' + esc(x.d) + "</span><span>" + esc(x.c) + " · " + esc(x.s) + (x.g ? " · <b>" + "⚽".repeat(x.g) + "</b>" : ' · <span class="mut">non ha segnato</span>') + "</span></div>").join("") + "</div>"
         : '<div class="nwl"><div><span class="mut">Mai affrontata.</span></div></div>'));
+    const dp = d.dop;
+    if (dp && dp.n) out.push(blk('DOPPIETTE E TRIPLETTE <span class="mut">· tutte le partite ESPN dal ' + esc(dp.from) + ', anche con altre squadre · solo informazione</span>',
+      '<div class="nwl"><div><span><b>' + dp.g2 + "</b> " + (dp.g2 === 1 ? "doppietta" : "doppiette") + " · <b>" + dp.g3 + "</b> " + (dp.g3 === 1 ? "tripletta" : "triplette") + " (o più) · " + dp.g + " gol in " + dp.n + (dp.n === 1 ? " partita" : " partite") + "</span></div>" +
+        (dp.l || []).map((x) => '<div><span class="num">' + esc(x.d) + "</span><span>" + esc(x.c) + " · " + (x.t ? esc(x.t) + " contro " : "contro ") + esc(x.on) + " · " + esc(x.s) + " · <b>" + "⚽".repeat(x.g) + "</b></span></div>").join("") + "</div>"));
     return out.length ? '<div class="nw mcg">' + out.join("") + "</div>" : "";
   }
 
@@ -1844,6 +1852,10 @@ function fileDB() {
     let h = '<div class="ck"><div class="ckh">LISTA DEI CONTROLLI DEL MARCATORE ' + (c.top ? '<span class="tag safe">TOP</span>' : '<span class="tag p">' + ok + " ✓ SU " + L.length + "</span>") +
       '<span class="mut">· TOP = nessun ✗, titolare ✓, almeno 5 ✓ e stima almeno 35% · ✓ a favore · ≈ così così · ✗ contro · – manca il dato' + (c.at ? " · calcolata il " + esc(c.at) : "") + "</span></div>";
     h += L.map((i) => '<div class="ckr"><span class="cks ' + esc(i.v) + '">' + (CKS[i.v] || "–") + '</span><span class="ckn">' + esc(CKN[i.k] || i.k) + '</span><span class="ckt">' + esc(i.t) + "</span></div>").join("");
+    // DOPPIETTE E TRIPLETTE (08/12/2026, chieste dall'utente): solo informazione, non è un controllo e non cambia stima né TOP
+    const dp = c.d && c.d.dop;
+    if (dp && dp.n) h += '<div class="ckr" title="solo informazione: non cambia la stima né il TOP"><span class="cks na">i</span><span class="ckn">Doppiette e triplette</span><span class="ckt">' +
+      dopTxt(dp) + "</span></div>";
     if (e !== null) {
       const k = (c.d && c.d.calc) || {};
       h += '<div class="ckq"><b>Stima: segna nel ' + e + "% dei casi</b>" + (e === 0 ? ' <span class="mut">· non gioca</span>' :
@@ -3466,9 +3478,10 @@ function fileDB() {
       row("<b>7 · Stanchezza</b>", "Minuti giocati negli ultimi 8 giorni, giorni di riposo e partita dopo vicina (rischio di cambio o turnover). ✗ da 240 minuti in 8 giorni.") +
       row("<b>8 · Gol attesi della squadra</b>", "Quanti gol dovrebbe fare la sua squadra secondo le quote del bookmaker, e quanti ne ha subiti l'avversaria nelle ultime 5. ✓ da 1,6 gol attesi, ✗ sotto 1,1.") +
       row("<b>9 · Contro questa squadra</b>", "Tutte le partite del giocatore contro l'avversaria di oggi, dal 2018, anche con altre maglie: gol e volte a segno. ✓ a segno in almeno 4 partite su 10, ✗ mai a segno in 3 o più. Non cambia la stima: sono poche partite.") +
+      row("<b>i · Doppiette e triplette</b>", "Solo informazione (dal 08/12): quante partite con 2 gol e con 3 o più ha fatto il giocatore, dal 2018 e solo nelle competizioni che segue ESPN (per alcuni giocatori mancano gli anni prima, la riga dice da quando partono i dati). Non è un controllo: non cambia la stima né il TOP.") +
       row('<span class="tag safe">TOP</span>', "Nessun ✗, titolare ✓, almeno 5 ✓ e stima almeno 35% (dal 27/11; prima 40%, quando la stima era più alta). In coppa, con il campionato entro 4 giorni, diventa TOP solo con la formazione ufficiale.") +
       row("<b>STIMA 43%</b>", "Probabilità che segni: gol attesi della squadra × la sua parte dei gol della squadra quando è in campo × minuti che dovrebbe giocare, più i rigori se li tira lui. Anche il miglior attaccante segna circa 4 volte su 10.<br>· <b>Dal 27/11 la stima è tarata</b> sulla prova con 2.935 casi passati: la formula da sola era troppo ottimista (diceva 25%, segnavano 20 su 100). Prima delle formazioni ufficiali si abbassa di più, con la formazione ufficiale un po' meno.<br>· Claude ricontrolla i marcatori quando escono le <b>formazioni ufficiali</b> (circa un'ora prima) e aggiorna stima e scheda.<br><b>Serve</b> = quota sotto la quale non conviene.") +
-      row("<i>tocca la riga</i>", "Si aprono i controlli e i dettagli: stagione, ultime 5 (TIT titolare, ENT entrato, PAN panchina, — non convocato, ⚽ gol), rigori della squadra, cartellini, stanchezza e tutte le partite contro questa squadra."));
+      row("<i>tocca la riga</i>", "Si aprono i controlli e i dettagli: stagione, ultime 5 (TIT titolare, ENT entrato, PAN panchina, — non convocato, ⚽ gol), rigori della squadra, cartellini, stanchezza, tutte le partite contro questa squadra e le ultime doppiette e triplette."));
 
     h += sec("plive", "LA SCHEDA PRONO LIVE · squadre da guardare in live, dal 03/12",
       row("<b>Quali squadre</b>", "Quelle con almeno <b>2,3 gol attesi</b>, ricavati dalle quote del bookmaker prima della partita. La giocata è sempre <b>OVER 0,5 CASA</b> (o <b>TRASFERTA</b>) <b>PRIMO TEMPO</b>: la squadra segna almeno un gol nel primo tempo.") +
