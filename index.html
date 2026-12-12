@@ -3699,7 +3699,7 @@ function fileDB() {
       row("<b>Salva</b>", "Salva la bolletta così com'è adesso (partite, quote, importo) nello STORICO BOLLETTE. In alto nella scheda del giorno compare \"LA TUA BOLLETTA GIOCATA\" con il live.") +
       row("<b>Live</b>", "Durante le partite ogni giocata mostra PRESA / PERSA / PER ORA ✓ / PER ORA ✗ / IN CORSO, e la bolletta VINTA, PERSA o IN CORSO."));
     h += sec("bmar", "⚽ LA BOLLETTA DEI MARCATORI · dal 12/12",
-      row("<b>Cos'è</b>", "Sotto la bolletta del giorno: una bolletta con <b>2 o 3 marcatori</b> (scegli tu, di partenza 2) e il suo importo (di partenza 2 €).") +
+      row("<b>Cos'è</b>", "Nella scheda <b>LA BOLLETTA DEI MARCATORI</b> (tra la bolletta del giorno e lo storico): una bolletta con <b>2 o 3 marcatori</b> (scegli tu, di partenza 2) e il suo importo (di partenza 2 €).") +
       row("<b>Come sceglie</b>", "Solo marcatori <b>TOP</b> dei Pronostici (scheda MARCATORI), <b>uno per partita</b>, i più alti per stima. La stima tiene già conto di gol, rigori, minuti, gol attesi della squadra e scontri diretti.") +
       row('<span class="tag p">⏳ FORMAZIONE</span> <span class="tag w">TITOLARE</span>', "Claude controlla le formazioni ufficiali circa un'ora prima: se un marcatore va in panchina o non è convocato perde il TOP ed entra il successivo. Ti arriva la notifica sul telefono. Meglio giocarla dopo le formazioni.") +
       row("<b>Bloccata</b>", "Quando inizia la prima partita della bolletta la scelta si blocca: resta quella che si poteva giocare prima del calcio d'inizio.") +
@@ -4147,7 +4147,7 @@ function fileDB() {
 // Scelte, quote scritte, partite scartate e bollette giocate (STORICO BOLLETTE) restano solo nel browser (localStorage "gold.bol").
 // STORICO AUTOMATICO (05/12/2026, chiesto dall'utente): la bolletta proposta ogni giorno con le impostazioni di base la salva Claude
 // (strumenti/bolletta_auto.py -> collezione "bollette", con gli esiti); nello STORICO BOLLETTE c'è "Proposte dalla pagina" accanto a "Giocate da te".
-// BOLLETTA DEI MARCATORI (12/12/2026, chiesta dall'utente): 2 o 3 marcatori TOP (uno per partita, i più alti per stima), sotto la bolletta del giorno.
+// BOLLETTA DEI MARCATORI (12/12/2026, chiesta dall'utente): 2 o 3 marcatori TOP (uno per partita, i più alti per stima); dal 12/12 sera ha la sua scheda LA BOLLETTA DEI MARCATORI (tra la bolletta del giorno e lo storico).
 // Claude la salva (bolletta_auto.py marcatori -> documento mAAAAMMDD, kind "marc") e la rifà a ogni controllo delle formazioni ufficiali;
 // quando inizia la prima partita della bolletta si blocca (lock). Marcatore NON CONVOCATO / NON ENTRATO o partita rinviata: non conta.
 (function () {
@@ -4350,7 +4350,7 @@ function fileDB() {
 
   // ---------- pezzi di pagina ----------
   const k = (l, v, c, n) => '<div class="k"><span class="l">' + l + '</span><span class="v num ' + (c || "") + '">' + v + "</span>" + (n ? '<span class="n">' + n + "</span>" : "") + "</div>";
-  const tabs = () => '<div class="tabrow"><nav class="tabs" role="tablist">' + [["day", "LA BOLLETTA DEL GIORNO"], ["hist", "STORICO BOLLETTE"]].map(([t, l]) =>
+  const tabs = () => '<div class="tabrow"><nav class="tabs" role="tablist">' + [["day", "LA BOLLETTA DEL GIORNO"], ["marc", "LA BOLLETTA DEI MARCATORI"], ["hist", "STORICO BOLLETTE"]].map(([t, l]) =>
     '<button class="tab" role="tab" type="button" data-bact="tab" data-c="' + t + '" aria-selected="' + (S.tab === t) + '">' + l + "</button>").join("") +
     '</nav><button type="button" class="legbtn" data-act="legend" data-lg="bol" title="Legenda: come funziona la bolletta" aria-label="Legenda">?</button></div>';
   const srcTxt = (l) => (l.src === "tua" ? "la tua quota" : l.src === "book" ? "bookmaker" : "stimata");
@@ -4400,7 +4400,7 @@ function fileDB() {
     $("tb-left").textContent = "· " + dayLab(S.day);
     $("tb-right").textContent = B.total + " partite analizzate · " + B.found + " con un 1X o X2 (stima almeno " + EMIN + "%) a quota da " + q2(B.qmin) + " in su";
     $("kpis").innerHTML = legs.length ? k("QUOTA TOTALE", q2(T.qt)) + k("PROBABILITÀ", Math.round(T.p * 100) + "%", "", once(T.p)) + k("VINCITA", eur(T.win), "", "con " + eur(B.imp)) + k("UTILE", sgn(T.net), "up") : "";
-    if (LV) LV.need(legs.map((l) => item(l.f)).concat(st().hist.filter((b) => b.day === S.day).flatMap((b) => b.legs.map(item))).concat(marcBuild(S.day).legs.map((l) => item(l.f))));
+    if (LV) LV.need(legs.map((l) => item(l.f)).concat(st().hist.filter((b) => b.day === S.day).filter((b) => b.kind !== "marc").flatMap((b) => b.legs.map(item))));
     h += set;
     // le bollette di questo giorno già giocate
     const mine = st().hist.filter((b) => b.day === S.day && b.kind !== "marc");
@@ -4425,10 +4425,29 @@ function fileDB() {
     if (S.fresh) notes.push('Sto usando solo le partite non ancora iniziate. <button type="button" class="linkbtn" data-bact="fresh">Usa tutte le partite del giorno</button>');
     if (notes.length) h += '<div class="bnotes">' + notes.map((x) => "<div>" + x + "</div>").join("") + "</div>";
     h += "</div>";
-    h += marcCard(LV, U);
     h += '<div class="note">Come sceglie: per ogni partita prende, tra <b>1X e X2</b>, la giocata <b>più probabile</b> (stima combinata dei Pronostici, <b>almeno ' + EMIN + '%</b>) con quota almeno ' + q2(B.qmin) + " e nessun controllo contro (✗); poi tiene le " + B.n + " partite con la stima più alta. Probabilità della bolletta = prodotto delle stime. Ogni giorno Claude salva la bolletta con le impostazioni di base (3 partite, quota minima 1,20) nello <b>STORICO BOLLETTE → Proposte dalla pagina</b>, con l'esito. " +
       "⏳ Prima di giocare guarda le formazioni ufficiali. ⚠ Gioca solo soldi che puoi permetterti di perdere: ogni partita in più abbassa la probabilità.</div>";
     $("b-body").innerHTML = h;
+  }
+  // ---------- scheda LA BOLLETTA DEI MARCATORI (scheda sua dal 12/12/2026, chiesto dall'utente) ----------
+  function renderMarc(LV, U) {
+    const ds = days(), t = today();
+    if (!S.day || !ds.includes(S.day)) S.day = ds.includes(t) ? t : ds[0] || null;
+    $("side").innerHTML = U.side((ds.length ? U.group("GIORNO", U.pills("bday", ds.map((d) => [d, d === t ? "OGGI" : d === addDays(t, 1) ? "DOMANI" : esc(wd.format(new Date(d + "T12:00:00Z")))]), (v) => v === S.day)) : "") +
+      U.group("COME FUNZIONA", '<p class="mut favtip">Scegli <b>2 o 3 marcatori</b> e l\'importo. La pagina prende solo i marcatori <b>TOP</b>, uno per partita, i più alti per stima.<br><br>Il bookmaker non ci dà le quote dei marcatori: <b>scrivile tu</b> accanto a ogni nome.<br><br>Claude controlla le formazioni ufficiali: se un marcatore non gioca, la bolletta cambia da sola finché non inizia la prima partita.</p>'), S.day ? dayLab(S.day) : "");
+    let h = tabs();
+    if (!S.ready) { $("b-body").innerHTML = h + '<div class="panel"><div class="empty">Carico i marcatori…</div></div>'; return; }
+    if (S.err) { $("b-body").innerHTML = h + '<div class="panel"><div class="empty">' + esc(S.err) + "</div></div>"; return; }
+    if (!S.day) {
+      $("kpis").innerHTML = ""; $("tb-left").textContent = ""; $("tb-right").textContent = "";
+      $("b-body").innerHTML = h + '<div class="panel"><div class="empty">Non ci sono ancora marcatori per oggi o per i prossimi giorni.</div></div>'; return;
+    }
+    const M = marcBuild(S.day), T = mTotals(M.legs, miSet());
+    $("tb-left").textContent = "· " + dayLab(S.day);
+    $("tb-right").textContent = M.legs.length + (M.legs.length === 1 ? " marcatore" : " marcatori") + " · solo TOP, uno per partita";
+    $("kpis").innerHTML = M.legs.length ? k("PROBABILITÀ", Math.round(T.p * 100) + "%", "", once(T.p)) + k("QUOTA TOTALE", T.qt ? q2(T.qt) : "—", "", T.qt ? "" : "minima " + q2(T.need)) + k("IMPORTO", eur(T.imp)) : "";
+    if (LV) LV.need(M.legs.map((l) => item(l.f)).concat(st().hist.filter((b) => b.day === S.day && b.kind === "marc").flatMap((b) => b.legs.map(item))));
+    $("b-body").innerHTML = h + marcCard(LV, U);
   }
   const sameSlip = (b, legs) => b.legs.length === legs.length && legs.every((l) => b.legs.some((x) => x.fid === l.f.id && x.m === l.m));
 
@@ -4555,7 +4574,7 @@ function fileDB() {
   function render() {
     if (!on()) return;
     const LV = window.APP.live, U = window.APP.ui;
-    if (S.tab === "hist") renderHist(LV, U); else renderDay(LV, U);
+    if (S.tab === "hist") renderHist(LV, U); else if (S.tab === "marc") renderMarc(LV, U); else renderDay(LV, U);
   }
 
   // ---------- azioni ----------
