@@ -1377,7 +1377,7 @@ function fileDB() {
     "COPPA DI FRANCIA": "fra.coupe_de_france", "EREDIVISIE": "ned.1", "PRIMEIRA LIGA": "por.1", "BRASILE SERIE A": "bra.1", "CHAMPIONS LEAGUE": "uefa.champions", "EUROPA LEAGUE": "uefa.europa", "CONFERENCE LEAGUE": "uefa.europa.conf",
     "CHAMPIONS LEAGUE FEMMINILE": "uefa.wchampions", "NATIONS LEAGUE": "uefa.nations", "QUALIFICAZIONI MONDIALI": "fifa.worldq.uefa", "QUALIFICAZIONI EUROPEI": "uefa.euroq", "AMICHEVOLI": "fifa.friendly", "SUPERCOPPA ITALIANA": "ita.super_cup",
     "LEAGUE TWO": "eng.4", "PREMIERSHIP SCOZZESE": "sco.1", "CHAMPIONSHIP SCOZZESE": "sco.2", "PRO LEAGUE BELGA": "bel.1", "SUPER LIG TURCA": "tur.1", "SUPER LEAGUE GRECA": "gre.1",
-    "BUNDESLIGA AUSTRIACA": "aut.1", "SUPERLIGA DANESE": "den.1", "EERSTE DIVISIE": "ned.2", "COPPA D'OLANDA": "ned.cup" };
+    "BUNDESLIGA AUSTRIACA": "aut.1", "SUPERLIGA DANESE": "den.1", "EERSTE DIVISIE": "ned.2", "COPPA D'OLANDA": "ned.cup", "COPPA DI PORTOGALLO": "por.taca.portugal" };
   const SP = { "Ø": "O", "ø": "o", "Æ": "AE", "æ": "ae", "ß": "SS", "Ł": "L", "ł": "l", "ı": "i", "Œ": "OE", "œ": "oe", "Đ": "D", "đ": "d" };
   const plain = (s) => String(s || "").replace(/[ØøÆæßŁłıŒœĐđ]/g, (c) => SP[c]).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
   const ROME = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
