@@ -887,6 +887,8 @@ table.cdt td.l { min-width: 130px; }
   table.cdt td.l { min-width: 0; white-space: normal; }
 }
 /* LA BOLLETTA (24/11): schedina del giorno composta dalla pagina + storico delle bollette giocate */
+.bteam{display:block;margin-top:3px;font-size:11px;line-height:1.35}
+.bteam b{color:var(--ink,inherit)}
 .bset { padding: 10px 12px; margin-bottom: 10px; }
 .bsh, .bch .bct { font-size: 10.5px; font-weight: 800; letter-spacing: .07em; color: var(--acc); }
 .bsr { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 8px; align-items: end; }
@@ -3702,7 +3704,8 @@ function fileDB() {
     h += sec("bmar", "⚽ LA BOLLETTA DEI MARCATORI · dal 12/12",
       row("<b>Cos'è</b>", "Nella scheda <b>LA BOLLETTA DEI MARCATORI</b> (tra la bolletta del giorno e lo storico): una bolletta con <b>2 o 3 marcatori</b> (scegli tu, di partenza 2) e il suo importo (di partenza 2 €).") +
       row("<b>Come sceglie</b>", "Solo marcatori <b>TOP</b> dei Pronostici (scheda MARCATORI), <b>uno per partita</b>, i più alti per stima. La stima tiene già conto di gol, rigori, minuti, gol attesi della squadra e scontri diretti.") +
-      row('<span class="tag p">⏳ FORMAZIONE</span> <span class="tag w">TITOLARE</span>', "Claude controlla le formazioni ufficiali circa un'ora prima: se un marcatore va in panchina o non è convocato perde il TOP ed entra il successivo. Ti arriva la notifica sul telefono. Meglio giocarla dopo le formazioni.") +
+      row('<span class="tag p">FORMAZIONE NON ANCORA UFFICIALE</span> <span class="tag w">TITOLARE ✓</span> <span class="tag o">IN PANCHINA</span>', "Claude controlla due volte: al mattino conferenze stampa, convocati e probabili formazioni (chi riposa non viene proposto), poi la formazione ufficiale circa un'ora prima. Prima di quel controllo l'etichetta dice FORMAZIONE NON ANCORA UFFICIALE; dopo, TITOLARE ✓, IN PANCHINA o NON CONVOCATO. Se un marcatore va in panchina o non è convocato perde il TOP ed entra il successivo. Ti arriva la notifica sul telefono. Meglio giocarla dopo le formazioni.") +
+      row("gioca nel …", "Sotto il nome c'è la squadra del marcatore, l'avversaria e se gioca in casa o fuori.") +
       row("<b>Bloccata</b>", "Quando inizia la prima partita della bolletta la scelta si blocca: resta quella che si poteva giocare prima del calcio d'inizio.") +
       row("<b>Quote</b>", "Il bookmaker non ci dà le quote dei marcatori: scrivile tu accanto a ogni nome. Sotto c'è la quota minima per marcatore; nel riepilogo la quota totale che serve perché convenga.") +
       row('<span class="res r">NON CONVOCATO</span> <span class="res r">NON ENTRATO</span>', "Un marcatore che non gioca non conta (di solito il bookmaker annulla quella giocata): la bolletta si decide con gli altri.") +
@@ -4356,17 +4359,24 @@ function fileDB() {
     '</nav><button type="button" class="legbtn" data-act="legend" data-lg="bol" title="Legenda: come funziona la bolletta" aria-label="Legenda">?</button></div>';
   const srcTxt = (l) => (l.src === "tua" ? "la tua quota" : l.src === "book" ? "bookmaker" : "stimata");
   const qShow = (l) => (l.src === "stima" ? "~" : "") + q2(l.q);
+  function teamOf(l, f, U) {   // con quale squadra gioca il marcatore (chk.d.s del marcatore: h = casa, a = fuori)
+    const i = (S.ideas || []).find((x) => x.id === l.iid), sd = l.side || (i && i.chk && i.chk.d && i.chk.d.s);
+    if (sd !== "h" && sd !== "a") return "";
+    const tn = (x) => (U ? U.tc(x) : x);
+    return '<span class="mut bteam">gioca nel <b>' + esc(sd === "h" ? f.home : f.away) + "</b> · contro " + esc(tn(sd === "h" ? f.away : f.home)) + (sd === "h" ? " · in casa" : " · fuori casa") + "</span>";
+  }
   function legRow(l, i, LV, editable) {
     const f = l.f || l, U = window.APP.ui, pl = l.player, S1 = legState({ date: f.date, time: f.time, comp: f.comp, home: f.home, away: f.away, links: f.links, m: l.m, player: pl }), live = S1.L && S1.L.state !== "pre";
     const okT = pl ? "✓ SEGNATO" : "✓ PRESA", koT = pl ? "✗ NON HA SEGNATO" : "✗ PERSA";
     const fixed = l.rinv ? '<span class="res r">RINVIATA</span>' : l.out ? '<span class="res r" title="non conta: di solito il bookmaker annulla la giocata">' + (OUTT[l.out] || "NON GIOCA") + "</span>" :
       l.hit === true || l.hit === false ? '<span class="num">' + esc(l.res || "") + "</span> " + (LV ? LV.tag(l.hit ? "W" : "L", l.hit ? okT : koT) : l.hit ? okT : koT) : "";
-    const tags = pl ? (l.third ? ' <span class="tag p" title="entra solo nella bolletta da 3">3°</span>' : "") + (l.off === "titolare" ? ' <span class="tag w">TITOLARE</span>' : l.off ? ' <span class="tag o">' + esc(String(l.off).toUpperCase()) + "</span>" : editable && !begun(f) ? ' <span class="tag p" title="formazione ufficiale non ancora uscita">⏳ FORMAZIONE</span>' : "") :
+    // dal 17/12/2026 (chiesto dall'utente): etichetta della formazione sempre visibile e squadra del marcatore
+    const tags = pl ? (l.third ? ' <span class="tag p" title="entra solo nella bolletta da 3">3°</span>' : "") + (l.off === "titolare" ? ' <span class="tag w" title="formazione ufficiale">TITOLARE ✓</span>' : l.off === "panchina" ? ' <span class="tag o" title="formazione ufficiale">IN PANCHINA</span>' : l.off ? ' <span class="tag o">' + esc(String(l.off).toUpperCase()) + "</span>" : !begun(f) && !l.out ? ' <span class="tag p" title="la formazione ufficiale esce circa un\'ora prima: la controllo io">FORMAZIONE NON ANCORA UFFICIALE</span>' : "") :
       (l.safe ? ' <span class="tag safe">SICURO</span>' : "") + (l.pick ? ' <span class="tag w" title="è anche tra i pronostici del giorno">PRONOSTICO</span>' : "") + (editable && l.begun && !live ? ' <span class="tag o">GIÀ INIZIATA</span>' : "");
     const qcell = pl ? (editable ? '<input class="cq" type="number" inputmode="decimal" step="0.01" min="1.01" data-bq="' + esc(l.key) + '" value="' + (l.q || "") + '" placeholder="quota" title="Scrivi la quota del tuo bookmaker per questo marcatore"><span class="mut bqs">' + (l.q ? (l.src === "tua" ? "la tua quota" : "quota riportata") : "minima " + q2(Math.ceil(EDGE * 10000 / Math.max(l.est, 1)) / 100)) + "</span>" : '<b class="num">' + (l.q ? q2(l.q) : "—") + "</b>") : null;
     return '<tr class="row"><td class="c bn num">' + (i + 1) + '</td><td class="tm">' + esc(f.time || "—") + (f.time && f.time < "06:00" ? ' <span class="mut">notte</span>' : "") + "</td>" +
       '<td class="bm"><b>' + esc(f.home) + " – " + esc(f.away) + '</b><span class="mut bcp">' + (U ? U.flag(f.comp) : "") + esc(U ? U.tc(f.comp) : f.comp) + '<span class="btm"> · ' + esc(f.time || "") + "</span></span></td>" +
-      '<td class="bg"><b>' + (pl ? "⚽ " + esc(U ? U.tc(pl) : pl) + '</b> <span class="mut">segna</span>' : esc(l.m) + "</b>") + tags + "</td>" +
+      '<td class="bg"><b>' + (pl ? "⚽ " + esc(U ? U.tc(pl) : pl) + '</b> <span class="mut">segna</span>' : esc(l.m) + "</b>") + tags + (pl ? teamOf(l, f, U) : "") + "</td>" +
       '<td class="c num bp"><b>' + l.est + "%</b></td>" +
       '<td class="c bq">' + (qcell !== null ? qcell : editable ? '<input class="cq" type="number" inputmode="decimal" step="0.01" min="1.01" data-bq="' + esc(l.key) + '" value="' + (l.src === "tua" ? l.q : "") + '" placeholder="' + q2(l.q) + '" title="Scrivi la quota del tuo bookmaker"><span class="mut bqs">' + esc(srcTxt(l)) + (l.src !== "tua" ? " " + qShow(l) : "") + "</span>" : '<b class="num">' + qShow(l) + "</b>") + "</td>" +
       '<td class="c bes">' + (fixed || (live ? '<span class="num">' + esc(LV.scoreTxt(S1.L)) + "</span> " + LV.clockTag(S1.L) + " " + legTag(S1.s, LV, pl, S1.txt) : '<span class="mut">' + (begun(f) ? "—" : "da giocare") + "</span>")) + "</td>" +
