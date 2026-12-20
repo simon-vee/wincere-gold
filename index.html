@@ -991,6 +991,11 @@ table.gt.msc td.mk.sc b { font-weight: 700; color: #111827; }
 .btc.bt-go { border-left-color: var(--up); } .bt-go .plx { background: #15803d; color: #fff; } .bt-go .plx small { color: #fff; }   /* ALL'INTERVALLO (07/12/2026) */
 .bt-in .plx { background: #eef4ff; } .bt-W .plx { background: #ecfdf3; color: #166534; } .bt-L .plx { background: #fef2f2; color: #991b1b; }
 @media (max-width: 760px) { .btg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* AVVISO A 200 PRONOSTICI (20/12/2026) */
+.h200{padding:10px 14px;border-left:4px solid var(--acc);background:#eef4ff;font-size:12px}
+.h200 b{color:var(--acc)}
+/* CONTO DELLE NOTIFICHE (20/12/2026) */
+.btc .btn-n{display:block;margin-top:6px;font-weight:700;letter-spacing:.04em;color:var(--acc)}
 </style>
 <meta name="robots" content="noindex, nofollow">
 <style>[data-act="new-pick"], [data-act="new-idea"] { display: none !important; }</style>
@@ -1688,6 +1693,7 @@ function fileDB() {
    DAL 19/12/2026 (verdetto della prova senza soldi, confermato dall'utente): tolte GG IN ALMENO UN TEMPO (49% contro stima 55%) e GG 1° TEMPO (21% contro 28%);
    restano GG 2° TEMPO (la principale, 38% contro 37%), GG IN TUTTI E DUE I TEMPI (9% contro 10%) e ALL'INTERVALLO (36% contro 37%).
    La lista resta la stessa (almeno un tempo ≥ 50%, è solo il filtro), così i numeri restano confrontabili con la prova.
+   CONTO DELLE NOTIFICHE (20/12/2026): scritta NOTIFICA MANDATA sulla scheda e riga NOTIFICHE ALL'INTERVALLO (fixtures.bat.n).
    ALL'INTERVALLO (07/12/2026, chiesto dall'utente): se il 1° tempo finisce senza GG, dall'intervallo al 50' la scheda dice GIOCA GG 2° TEMPO con la quota minima
    (stima del 2° tempo invariata: prova strumenti/prova_primotempo/bt_gg_ht.py, 743 partite in lista senza GG nel 1° tempo, stima 35,4% uscito 35,4%). */
 (function () {
@@ -1759,13 +1765,20 @@ function fileDB() {
       '<div><label><span class="lab">QUOTA CHE VEDI (GG 2° TEMPO, PRIMA DELLA PARTITA)</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-btq="' + esc(o.id) + '" value="' + esc(u.v || "") + '" placeholder="es. 1,95"></label> ' + verd + "</div>" +
       (half || numOf(u.i) ? '<div><label><span class="lab">QUOTA GG 2° TEMPO ALL\'INTERVALLO</span><input class="cq" type="text" inputmode="decimal" maxlength="6" data-btq="' + esc(o.id) + '" data-bti="1" value="' + esc(u.i || "") + '" placeholder="es. 3,10"></label> ' +
         (numOf(u.i) ? '<span class="tag ' + (numOf(u.i) >= qmin(b["2"]) - 0.004 ? "w" : "l") + '">' + (numOf(u.i) >= qmin(b["2"]) - 0.004 ? "QUOTA BUONA" : "QUOTA TROPPO BASSA") + '</span> <span class="mut">serviva ' + nf(qmin(b["2"]), 2) + "</span>" : "") + "</div>" : "") + "</div></div>" +
-      '<div class="plx">' + box + "</div></div></div>";
+      '<div class="plx">' + box + (b.n ? '<small class="btn-n">NOTIFICA MANDATA' + (b.n.at ? " alle " + esc(b.n.at) : "") + " (" + esc(b.n.s || "") + ", quota minima " + nf(b.n.q, 2) + ")</small>" : "") + "</div></div></div>";
   }
-  function html(R, day, ready, filt) {
-    if (!R.length) return '<div class="panel"><div class="empty">' + (!ready ? "CARICAMENTO…" : filt ? "Nessuna partita BATISTUTA con questi filtri." : "Nessuna partita BATISTUTA per questo giorno: nessuna ha abbastanza gol attesi per tutte e due le squadre.") + "</div></div>" + (ready ? note() : "");
+  // CONTO DELLE NOTIFICHE ALL'INTERVALLO (20/12/2026, chiesto dall'utente): tutte le partite con fixtures.bat.n (scritto da avviso_bat.py)
+  function notif(all) {
+    const N = (all || []).filter((f) => f.bat && f.bat.n && !(f.bat.r && f.bat.r.rinv)); if (!N.length) return "";
+    const D = N.filter((f) => f.bat.r && "2" in f.bat.r), w = D.filter((f) => f.bat.r["2"]).length;
+    return '<div class="panel plr"><b>NOTIFICHE ALL\'INTERVALLO:</b> mandate ' + N.length + (D.length ? ", finite " + D.length + ", GG 2° tempo uscito <b>" + w + "</b> (" + Math.round(100 * w / D.length) + "%, stima media " + Math.round(D.reduce((a, f) => a + f.bat["2"], 0) / D.length) + "%)" : "") +
+      ' <span class="mut">· contate dal 19/12, le partite di cui ti è arrivata la notifica "gioca GG 2° tempo"</span></div>';
+  }
+  function html(R, day, ready, filt, all) {
+    if (!R.length) return '<div class="panel"><div class="empty">' + (!ready ? "CARICAMENTO…" : filt ? "Nessuna partita BATISTUTA con questi filtri." : "Nessuna partita BATISTUTA per questo giorno: nessuna ha abbastanza gol attesi per tutte e due le squadre.") + "</div></div>" + (ready ? notif(all) + note() : "");
     const LV = window.APP.live;
     const seen = R.filter((o) => numOf((st()[o.id] || {}).v) || numOf((st()[o.id] || {}).i)).map((o) => esc(o.home) + "-" + esc(o.away) + (numOf(st()[o.id].v) ? " " + nf(numOf(st()[o.id].v), 2) : "") + (numOf(st()[o.id].i) ? " · GG 2° tempo all'intervallo " + nf(numOf(st()[o.id].i), 2) : ""));
-    return (LV ? LV.bar() : "") + R.map((o) => card(o, o.c.date !== day)).join("") + (seen.length ? '<div class="panel plr"><b>DA SCRIVERE A CLAUDE:</b> quote BATISTUTA ' + seen.join(" · ") + "</div>" : "") + note();
+    return (LV ? LV.bar() : "") + R.map((o) => card(o, o.c.date !== day)).join("") + (seen.length ? '<div class="panel plr"><b>DA SCRIVERE A CLAUDE:</b> quote BATISTUTA ' + seen.join(" · ") + "</div>" : "") + notif(all) + note();
   }
   const note = () => '<div class="note"><b>DAL 19/12 SOLO LE GIOCATE CHE HANNO RETTO.</b> GG vuol dire che segnano tutte e due le squadre. Qui ci sono le partite con più gol attesi per tutte e due (dalle quote del bookmaker). ' +
     "La giocata principale è <b>GG 2° TEMPO</b>: prima della partita, oppure <b>all'intervallo</b> se il 1° tempo finisce senza GG (la quota sale). Nella prova senza soldi (05/12-19/12, 97 partite) GG 2° tempo è uscito 38 volte su 100 (stima 37), all'intervallo 36 su 100 (stima 37), tutti e due i tempi 9 su 100 (stima 10). " +
@@ -2021,7 +2034,7 @@ function fileDB() {
     const BT = window.APP.bat, btr = BT ? BT.rows(D.cards.filter((c) => !S.comps.size || S.comps.has(c.comp)), teamsOf, (c) => { const [home, away] = teamsOf(c); return liveOf(c.date, c.time, c.comp, home, away, c.fx); }) : [], bf = BT ? BT.focus() : null;
     const tabs = '<div class="tabrow"><nav class="tabs" role="tablist">' + [["giocate", "GIOCATE", G.all.length], ["marcatori", "MARCATORI", G.sc.length], ["live", "PRONO LIVE", pc.n], ["bat", "BATISTUTA", btr.length], ["partite", "PARTITE", D.cards.length], ["esiti", "DA VERIFICARE", wait]]
       .map(([t, l, n]) => '<button class="tab" role="tab" type="button" data-act="ptab" data-tab="' + t + '" aria-selected="' + (S.tab === t) + '">' + (t === "live" && pc.go ? '<i class="pldot" title="c\'è una giocata da fare adesso"></i>' : "") + l + (n ? " · " + n : "") + "</button>").join("") + '</nav><button type="button" class="legbtn" data-act="legend" title="Legenda: come si legge questa pagina" aria-label="Legenda">?</button></div>';
-    $("i-body").innerHTML = tabs + (S.tab === "esiti" ? tabResults(C) : S.tab === "partite" ? tabMatches(C, D, G, day) : S.tab === "marcatori" ? tabScorers(C, D, G, day) : S.tab === "live" && PL ? PL.html(plr, day, S.ready.fixtures, S.comps.size > 0) : S.tab === "bat" && BT ? BT.html(btr, day, S.ready.fixtures, S.comps.size > 0) : tabPlays(C, D, G, day));
+    $("i-body").innerHTML = tabs + (S.tab === "esiti" ? tabResults(C) : S.tab === "partite" ? tabMatches(C, D, G, day) : S.tab === "marcatori" ? tabScorers(C, D, G, day) : S.tab === "live" && PL ? PL.html(plr, day, S.ready.fixtures, S.comps.size > 0) : S.tab === "bat" && BT ? BT.html(btr, day, S.ready.fixtures, S.comps.size > 0, S.fixtures) : tabPlays(C, D, G, day));
     if (PL) PL.refocus(pf);
     if (BT) BT.refocus(bf);
     showBanner(); updatePick();
@@ -3071,6 +3084,12 @@ function fileDB() {
   // ---------- disegno ----------
   const k = (l, v, c, n) => '<div class="k"><span class="l">' + l + '</span><span class="v num ' + (c || "") + '" title="' + esc(v) + '">' + v + '</span>' + (n ? '<span class="n">' + n + "</span>" : "") + "</div>";
   const rateCls = (x, hi, lo) => (!x.known ? "" : x.rate >= hi ? "up" : x.rate < lo ? "down" : "");
+  // AVVISO A 200 PRONOSTICI (20/12/2026, chiesto dall'utente): quando i pronostici finiti dal 30/11 (senza le rinviate) arrivano a 200 è ora di ricontrollare il bollino SICURO
+  function check200() {
+    const n = S.picks.filter((p) => (p.date || "") >= "2026-11-30" && (p.hit === true || p.hit === false) && !p.rinv).length;
+    return n < 200 ? "" : '<div class="panel h200"><b>' + n + " PRONOSTICI FINITI DAL 30/11: È ORA DI RICONTROLLARE IL BOLLINO.</b> " +
+      "Si guarda se i pronostici con il bollino SICURO escono davvero più degli altri (deciso il 13/12: al 13/12 SICURO 43 su 49, NON SICURO 51 su 56). Chiedilo a Claude.</div>";
+  }
   function render() {
     if (!on()) return;
     const all = items(), F = filtered(all), M = matches(F, all), P = agg(F.filter(isP)), I = agg(F.filter(isI));
@@ -3090,7 +3109,7 @@ function fileDB() {
     $("side").innerHTML = all.length ? sideHtml(all) : "";
     if (!(S.ready.picks && S.ready.ideas)) { $("h-body").innerHTML = '<div class="panel"><div class="empty">CARICAMENTO…</div></div>'; return; }
     if (!all.length) { $("h-body").innerHTML = '<div class="panel"><div class="empty">Ancora nessun pronostico nello storico.</div></div>'; return; }
-    $("h-body").innerHTML = moneyBox(F) + summary(F) + table(F, all);
+    $("h-body").innerHTML = check200() + moneyBox(F) + summary(F) + table(F, all);
   }
   const seg = (act, cur, opts) => '<div class="seg sseg" role="group" style="grid-template-columns:repeat(' + opts.length + ',auto)">' + opts.map(([v, l]) => '<button type="button" data-act="' + act + '" data-v="' + v + '" aria-pressed="' + (cur === v) + '">' + l + "</button>").join("") + "</div>";
   // colonna dei filtri: periodo, esito, giocata, campionati (con bandiera)
@@ -3510,6 +3529,7 @@ function fileDB() {
       row("<b>Dal 19/12</b>", "Finita la prova senza soldi (05/12-19/12, 97 partite) sono rimaste solo le giocate che escono quanto dice la stima: GG 2° tempo 38 su 100 (stima 37), all'intervallo 36 su 100 (stima 37), tutti e due i tempi 9 su 100 (stima 10). Tolte <b>GG in almeno un tempo</b> (49 contro 55) e <b>GG 1° tempo</b> (21 contro 28): uscivano meno di quanto dicevamo.") +
       row('<span class="res w">✓ PRESA</span> <span class="res l">✗ PERSA</span>', "Dal live di ESPN: GG 2° tempo si decide alla fine (o appena c'è GG nel 2° tempo), tutti e due i tempi già all'intervallo se il 1° tempo è senza GG. Dopo la partita Claude salva l'esito.") +
       row('<span class="pill" style="background:#15803d;color:#fff;padding:1px 6px;border-radius:4px">ALL\'INTERVALLO: GIOCA GG 2° TEMPO</span>', "Dal 07/12. Se il 1° tempo finisce <b>senza GG</b>, il bookmaker alza la quota del GG 2° tempo. Dall'intervallo al 50' la scheda diventa verde e dice la <b>quota minima</b>; Claude ti manda anche una <b>notifica</b> all'intervallo (solo con la sessione aperta). Prova su 17.334 partite: delle partite in lista, 3 su 4 arrivano all'intervallo senza GG; poi il GG 2° tempo esce il <b>35%</b>, come diceva la stima di prima della partita, qualunque sia il risultato del 1° tempo (quota alla pari circa 2,85). Scrivi la quota che vedi nella casella QUOTA GG 2° TEMPO ALL'INTERVALLO.") +
+      row("<b>NOTIFICA MANDATA</b>", "Dal 20/12. Sulla scheda delle partite di cui ti è arrivata la notifica all'intervallo c'è la scritta NOTIFICA MANDATA, con il risultato e la quota minima di quel momento. Sotto le schede la riga <b>NOTIFICHE ALL'INTERVALLO</b> conta tutte quelle mandate (dal 19/12) e quante volte poi è uscito il GG nel 2° tempo: così si vede se le giocate fatte davvero all'intervallo vanno bene.") +
       row("<b>QUOTA CHE VEDI</b>", "Scrivi la quota di GG 2° tempo del tuo bookmaker prima della partita. Resta solo su quel telefono o computer: poi scrivila a Claude in chat.") +
       row("<b>Cosa dicono i numeri</b>", "Prova su 17.334 partite di 3 stagioni: in una partita qualsiasi GG 2° tempo 27%, tutti e due i tempi 5,5%; nelle migliori 5% GG 2° tempo 34%, tutti e due 9%. La stima torna con quello che è successo.") +
       row("⚠", "Anche nelle partite migliori il GG 2° tempo esce circa 1 volta su 3: conviene solo con una quota almeno uguale alla quota minima (di solito sopra 2,70)."));
