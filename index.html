@@ -3729,6 +3729,7 @@ function fileDB() {
       row("<b>Come sceglie</b>", "Solo marcatori <b>TOP</b> dei Pronostici (scheda MARCATORI), <b>uno per partita</b>, i più alti per stima. La stima tiene già conto di gol, rigori, minuti, gol attesi della squadra e scontri diretti.") +
       row('<span class="tag p">FORMAZIONE NON ANCORA UFFICIALE</span> <span class="tag w">TITOLARE ✓</span> <span class="tag o">IN PANCHINA</span> <span class="tag p">PUÒ ENTRARE · 19%</span>', "Claude controlla due volte: al mattino conferenze stampa, convocati e probabili formazioni (chi riposa non viene proposto), poi la formazione ufficiale circa un'ora prima. Prima di quel controllo l'etichetta dice FORMAZIONE NON ANCORA UFFICIALE; dopo, TITOLARE ✓, IN PANCHINA o NON CONVOCATO. Chi parte dalla panchina può ancora entrare e segnare: accanto c'è PUÒ ENTRARE con la stima nuova, più bassa perché giocherà meno minuti (il 17/12 Pavlidis, dato al 19%, è entrato e ha segnato due gol). Se un marcatore va in panchina o non è convocato perde il TOP ed entra il successivo. Ti arriva la notifica sul telefono. Meglio giocarla dopo le formazioni.") +
       row("gioca nel …", "Sotto il nome c'è la squadra del marcatore, l'avversaria e se gioca in casa o fuori.") +
+      row('<span class="bshort">È UNA SINGOLA</span>', "Se quel giorno c'è un solo marcatore TOP con la partita ancora da giocare, la bolletta ha un solo nome: accanto al titolo (anche nello storico) compare l'etichetta arancione È UNA SINGOLA.") +
       row("<b>Bloccata</b>", "Quando inizia la prima partita della bolletta la scelta si blocca: resta quella che si poteva giocare prima del calcio d'inizio.") +
       row("<b>Quote</b>", "Il bookmaker non ci dà le quote dei marcatori: scrivile tu accanto a ogni nome. Sotto c'è la quota minima per marcatore; nel riepilogo la quota totale che serve perché convenga.") +
       row('<span class="res r">NON CONVOCATO</span> <span class="res r">NON ENTRATO</span>', "Un marcatore che non gioca non conta (di solito il bookmaker annulla quella giocata): la bolletta si decide con gli altri.") +
@@ -4308,13 +4309,13 @@ function fileDB() {
   }
   function marcCard(LV, U) {
     const M = marcBuild(S.day), legs = M.legs, T = mTotals(legs, miSet());
-    let h = '<div class="panel bcard bmc"><div class="bch"><span class="bct">⚽ LA BOLLETTA DEI MARCATORI</span><span class="mut">' + esc(dayLab(S.day)) + " · " + legs.length + (legs.length === 1 ? " marcatore" : " marcatori") + " · solo TOP, uno per partita</span></div>";
+    let h = '<div class="panel bcard bmc"><div class="bch"><span class="bct">⚽ LA BOLLETTA DEI MARCATORI</span>' + (legs.length === 1 ? singTag : "") + '<span class="mut">' + esc(dayLab(S.day)) + " · " + legs.length + (legs.length === 1 ? " marcatore" : " marcatori") + " · solo TOP, uno per partita</span></div>";
     h += '<div class="bsr bmset"><label><span class="lab">MARCATORI</span><select class="cq" data-bset="mn"><option value="2"' + (M.n === 2 ? " selected" : "") + '>2</option><option value="3"' + (M.n === 3 ? " selected" : "") + ">3</option></select></label>" +
       '<label><span class="lab">IMPORTO</span><span class="beur"><input class="cq" type="number" inputmode="decimal" step="0.5" min="0.5" data-bset="mimp" value="' + miSet() + '"> €</span></label></div>';
     if (M.lock) h += '<div class="bwarn">È già iniziata una partita di questa bolletta: la scelta è <b>bloccata</b> (resta quella che si poteva giocare prima del calcio d\'inizio).</div>';
     if (!legs.length) return h + '<div class="empty">Nessun marcatore TOP con la partita ancora da giocare' + (M.skipped ? " (" + M.skipped + " scartati da te)" : "") + ": oggi niente bolletta dei marcatori." +
       (M.skipped ? ' <button type="button" class="linkbtn" data-bact="munskip">Rimettili</button>' : "") + "</div></div>";
-    if (legs.length < M.n) h += '<div class="bwarn">Oggi solo <b>' + legs.length + "</b> " + (legs.length === 1 ? "marcatore TOP" : "marcatori TOP") + " in partite diverse (ne avevi chiesti " + M.n + "): la bolletta resta più corta.</div>";
+    if (legs.length < M.n) h += '<div class="bwarn">Oggi solo <b>' + legs.length + "</b> " + (legs.length === 1 ? "marcatore TOP" : "marcatori TOP") + " in partite diverse (ne avevi chiesti " + M.n + "): la bolletta resta più corta." + (legs.length === 1 ? " Con un solo marcatore è in pratica <b>una singola</b>." : "") + "</div>";
     if (LV) LV.need(legs.map((l) => item(l.f)));
     h += '<div class="gtw"><table class="gt bt"><thead><tr><th class="c">#</th><th>ORA</th><th>PARTITA</th><th>MARCATORE</th><th class="c">PROB.</th><th class="c">QUOTA</th><th class="c">ESITO</th><th></th></tr></thead><tbody>' +
       legs.map((l, i) => legRow(l, i, LV, !M.lock)).join("") + "</tbody></table></div>";
@@ -4507,6 +4508,8 @@ function fileDB() {
 
   // ---------- STORICO AUTOMATICO: le bollette proposte dalla pagina (impostazioni di base), salvate da Claude ----------
   // BOLLETTA CORTA (21/12/2026): meno partite di quelle chieste; con una sola è in pratica una singola
+  // BOLLETTA DEI MARCATORI CON UN SOLO MARCATORE (23/12/2026, chiesto dall'utente): etichetta È UNA SINGOLA
+  const singTag = '<span class="bshort">È UNA SINGOLA</span>';
   const shortTag = (n) => '<span class="bshort">BOLLETTA CORTA' + (n === 1 ? " · È UNA SINGOLA" : "") + "</span>";
   function autoEval(b, LV) {
     const L = (b.legs || []).filter((x) => !x.rinv);
@@ -4552,14 +4555,14 @@ function fileDB() {
     const T2 = mTotals(L2, imp), T3 = mTotals(L3, imp), n = L2.length;
     const res = (E, T) => (E.s === "W" ? (T.qt ? '<b class="up num">' + sgn(imp * T.qt - imp) + "</b>" : '<span class="mut">quota non scritta</span>') : E.s === "L" ? '<b class="down num">' + sgn(-imp) + "</b>" : E.s === "void" ? '<span class="mut">annullata</span>' : '<span class="mut">in attesa</span>');
     const ss = (E) => (E.s === "void" ? '<span class="res r">ANNULLATA</span>' : sTag(E.s, LV));
-    let h = '<div class="panel bcard bh' + (E2.s === "W" ? " won" : E2.s === "L" ? " lost" : "") + '"><div class="bch"><span class="bct">⚽ ' + esc(dayLab(b.day).toUpperCase()) + "</span>" +
-      '<span class="mut">' + n + " marcatori" + (b.extra ? " + il 3°" : "") + " · " + esc(b.lock ? "bloccata all'inizio della prima partita" : "scelta del " + (b.at || "")) + "</span>" +
+    let h = '<div class="panel bcard bh' + (E2.s === "W" ? " won" : E2.s === "L" ? " lost" : "") + '"><div class="bch"><span class="bct">⚽ ' + esc(dayLab(b.day).toUpperCase()) + "</span>" + (n === 1 ? singTag : "") +
+      '<span class="mut">' + n + (n === 1 ? " marcatore" : " marcatori") + (b.extra ? " + il 3°" : "") + " · " + esc(b.lock ? "bloccata all'inizio della prima partita" : "scelta del " + (b.at || "")) + "</span>" +
       '<span class="bhr">' + (n ? ss(E2) + " " : "") + (n ? res(E2, T2) : '<span class="mut">nessuna bolletta</span>') + "</span></div>";
     if (!n) return h + '<div class="empty">Quel giorno non c\'erano marcatori TOP: niente bolletta dei marcatori.</div></div>';
     h += '<div class="gtw"><table class="gt bt"><thead><tr><th class="c">#</th><th>ORA</th><th>PARTITA</th><th>MARCATORE</th><th class="c">PROB.</th><th class="c">QUOTA</th><th class="c">ESITO</th></tr></thead><tbody>' +
       L3.map((x, i) => legRow(x, i, LV, false)).join("") + "</tbody></table></div>";
     const line = (lab, E, T) => '<div class="bsk"><span class="l">' + lab + '</span><span class="v">' + ss(E) + '</span><span class="n">probabilità ' + Math.round(T.p * 100) + "%" + (T.qt ? " · quota " + q2(T.qt) : "") + " · " + res(E, T) + "</span></div>";
-    return h + '<div class="bsum">' + line("CON 2 MARCATORI", E2, T2) + (b.extra ? line("CON 3 MARCATORI", E3, T3) : "") + "</div></div>";
+    return h + '<div class="bsum">' + line(n === 1 ? "CON 1 MARCATORE" : "CON 2 MARCATORI", E2, T2) + (b.extra ? line("CON 3 MARCATORI", E3, T3) : "") + "</div></div>";
   }
   function renderMarcAuto(LV, U) {
     const H = marcAuto().sort((a, b) => String(b.day).localeCompare(String(a.day)));
