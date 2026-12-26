@@ -770,6 +770,7 @@ table.stab tr.lvrow .lv { font-size: 10px; padding: 2px 6px; }
 .cv-go { background: #15803d; color: #fff; }
 .cv-small { background: #fdf2e1; color: #b45309; border: 1px solid #f5c98b; }
 .cv-bol { background: #eef0f3; color: #4b5563; border: 1px solid #d5d9e0; }   /* SOLO BOLLETTA (07/12/2026) */
+.scount { font-size: 12px; margin: 0 0 8px; padding: 6px 10px; background: #f6f7f9; border: 1px solid #e3e6eb; border-radius: 6px; }   /* CONTO SINGOLE / SOLO BOLLETTA (26/12/2026) */
 .cv-no { background: #fcebeb; color: var(--down); }
 .cv-na { background: #eef0f3; color: var(--muted); }
 .cbox { border: 1px solid #c9d6f5; background: #f6f8fe; border-radius: 8px; padding: 9px 11px; display: grid; gap: 6px; max-width: 980px; }
@@ -2132,10 +2133,20 @@ function fileDB() {
     }
     return h + "</div>";
   }
+  // CONTO SINGOLE / SOLO BOLLETTA (26/12/2026, chiesto dall'utente): quanti pronostici del giorno si giocano anche da soli e quanti solo in bolletta (quota sotto 1,10)
+  function soloCount(L) {
+    const P = L.filter((x) => x && !x.rinv);
+    if (!P.length || !CS() || !CS().solo) return "";
+    let sg = 0, sb = 0, nq = 0;
+    P.forEach((x) => { const v = CS().solo(x); if (v === true) sb++; else if (v === false) sg++; else nq++; });
+    return '<div class="scount"><b>' + P.length + (P.length === 1 ? " PRONOSTICO" : " PRONOSTICI") + "</b> · <b>" + sg + "</b> da giocare anche singol" + (sg === 1 ? "o" : "i") +
+      ' · <b>' + sb + '</b> <span class="cv cv-bol sm">SOLO BOLLETTA</span>' + (nq ? ' · <span class="mut">' + nq + " senza quota</span>" : "") +
+      ' <span class="mut">(sotto 1,10 si giocano solo in bolletta)</span></div>';
+  }
   function tabPlays(C, D, G, day) {
     if (!G.all.length) return '<div class="panel"><div class="empty">' + (S.ready.picks && S.ready.ideas ? "Nessuna giocata per questo giorno. Chiedi a Claude i pronostici del giorno, oppure aggiungili con + PRONOSTICO." : "CARICAMENTO…") + "</div></div>";
     if (!G.list.length) return '<div class="panel"><div class="empty">Nessuna giocata con questi filtri. <button type="button" class="linkbtn" data-act="preset">Togli i filtri</button></div></div>';
-    let h = liveBar() + consBar(G.all.filter((o) => o.t === "p").map((o) => o.x), day) + '<div class="gtw"><table class="gt"><thead><tr>' + th("time", "ORA") + th("comp", "CAMPIONATO") + th("", "CASA") + th("", "OSPITE") + th("", "PT", "c") + th("", "FIN", "c") +
+    let h = liveBar() + soloCount(G.all.filter((o) => o.t === "p").map((o) => o.x)) + consBar(G.all.filter((o) => o.t === "p").map((o) => o.x), day) + '<div class="gtw"><table class="gt"><thead><tr>' + th("time", "ORA") + th("comp", "CAMPIONATO") + th("", "CASA") + th("", "OSPITE") + th("", "PT", "c") + th("", "FIN", "c") +
       th("", "GIOCATA") + th("conf", "FIDUCIA") + th("prob", "PROB", "r") + th("", "QUOTA", "r") + th("", "ESITO", "r") + "</tr></thead><tbody>";
     for (const o of G.list) {
       const open = S.rows.has(o.rid), x = o.x, night = x.date !== day, L = liveOf(x.date, x.time, o.comp, o.home, o.away, o.c && o.c.fx);
@@ -3549,6 +3560,7 @@ function fileDB() {
       row('<span class="cv cv-no">NON GIOCARE</span>', "C'è un ✗, oppure la stima è troppo bassa, oppure la <b>quota è troppo bassa</b>. Il motivo è scritto accanto.") +
       row('<span class="cv cv-go sm">GIOCA</span> <span class="cv cv-small sm">PICCOLO</span> <span class="cv cv-no sm">NO</span>', "La versione piccola del verdetto, accanto alla giocata nella tabella. Sparisce quando la partita è iniziata.") +
       row('<span class="cv cv-bol sm">SOLO BOLLETTA</span>', "Quota sotto 1,10 (dal 07/12): esce quasi sempre ma paga troppo poco, quindi <b>da sola non conviene</b> e la puntata consigliata è 0 €. Usala solo dentro una bolletta. L'etichetta resta anche dopo la partita. Nello Storico, <b>SE AVESSI GIOCATO</b> e UTILE 1 € contano solo le quote da 1,10 in su; le SOLO BOLLETTA hanno una riga a parte. Esempio: il 06/12 10 pronostici su 11 presi, ma con quote da 1,01 a 1,10 si perdeva lo stesso.") +
+      row("<b>Conto in cima</b>", "Sopra la tabella di GIOCATE (dal 26/12): quanti pronostici del giorno ci sono, quanti si possono giocare <b>anche singoli</b> (quota da 1,10 in su) e quanti sono <b>SOLO BOLLETTA</b>. Le rinviate non contano. Esempio: il 26/12 14 pronostici, 6 da giocare anche singoli e 8 solo per bolletta.") +
       row("<b>serve 1,23</b>", "La quota che serve perché la giocata convenga: la quota minima (100 diviso la stima) più un margine di sicurezza del 3%, e mai meno della <b>tua quota minima</b>. Sotto questa quota, alla lunga, si perde.") +
       row("<b>quota ~1,12</b>", "Con la <b>~</b> è la <b>quota probabile</b>: il bookmaker su ESPN dà solo 1X2 e Over/Under, quindi per le altre giocate la quota è ricavata dalle sue. Esempio: l'Over 0,5 2T esce spesso ma si paga circa 1,12-1,15, sotto la quota che serve: NON GIOCARE.") +
       row("<b>QUOTA</b>", "Nella riga aperta scrivi la quota vera del tuo bookmaker: la pagina ricalcola subito verdetto e puntata. La tua quota vale più di quella probabile.") +
@@ -3972,7 +3984,9 @@ function fileDB() {
   });
   window.addEventListener("storage", (e) => { if (e.key === KEY) { MEM = null; rerender(); } });
   window.APP = window.APP || {};
-  window.APP.consiglio = { ME, SOLO, tag, box, bar, advSect, verdict, stake, fromPick, needOf, play };
+  // CONTO SINGOLE / SOLO BOLLETTA (26/12/2026, chiesto dall'utente): true = quota sotto 1,10, false = giocabile anche da sola, null = quota mancante
+  const solo = (x) => { if (!x || !x.chk) return null; const q = quoteOf(fromPick(x)); return q ? q < SOLO : null; };
+  window.APP.consiglio = { ME, SOLO, tag, box, bar, advSect, verdict, stake, fromPick, needOf, play, solo };
 })();
 </script>
 <script>
