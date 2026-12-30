@@ -3096,11 +3096,11 @@ function fileDB() {
   // ---------- disegno ----------
   const k = (l, v, c, n) => '<div class="k"><span class="l">' + l + '</span><span class="v num ' + (c || "") + '" title="' + esc(v) + '">' + v + '</span>' + (n ? '<span class="n">' + n + "</span>" : "") + "</div>";
   const rateCls = (x, hi, lo) => (!x.known ? "" : x.rate >= hi ? "up" : x.rate < lo ? "down" : "");
-  // AVVISO A 200 PRONOSTICI (20/12/2026, chiesto dall'utente): quando i pronostici finiti dal 30/11 (senza le rinviate) arrivano a 200 è ora di ricontrollare il bollino SICURO
+  // AVVISO A 400 PRONOSTICI (20/12/2026, soglia portata da 200 a 400 il 30/12/2026, decisione dell'utente): quando i pronostici finiti dal 30/11 (senza le rinviate) arrivano a 400 è ora di ricontrollare il bollino SICURO
   function check200() {
     const n = S.picks.filter((p) => (p.date || "") >= "2026-11-30" && (p.hit === true || p.hit === false) && !p.rinv).length;
-    return n < 200 ? "" : '<div class="panel h200"><b>' + n + " PRONOSTICI FINITI DAL 30/11: È ORA DI RICONTROLLARE IL BOLLINO.</b> " +
-      "Si guarda se i pronostici con il bollino SICURO escono davvero più degli altri (deciso il 13/12: al 13/12 SICURO 43 su 49, NON SICURO 51 su 56). Chiedilo a Claude.</div>";
+    return n < 400 ? "" : '<div class="panel h200"><b>' + n + " PRONOSTICI FINITI DAL 30/11: È ORA DI RICONTROLLARE IL BOLLINO.</b> " +
+      "Si guarda se i pronostici con il bollino SICURO escono davvero più degli altri (deciso il 13/12: al 13/12 SICURO 43 su 49, NON SICURO 51 su 56). Al 30/12, con 208 finiti, SICURO 98 su 110 e NON SICURO 91 su 98: bollino lasciato com'è. Chiedilo a Claude.</div>";
   }
   function render() {
     if (!on()) return;
